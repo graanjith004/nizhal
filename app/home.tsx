@@ -1,0 +1,109 @@
+import { RootState } from "@/store";
+import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { useSelector,useDispatch } from "react-redux";
+import { router,Link } from "expo-router";
+import { setUser } from "@/store/userSlice";
+
+
+export default function Home() {
+  const userId = useSelector((state: RootState) => state.user.id);
+   const name = useSelector((state: RootState) => state.user.name);
+  const requests = useSelector((state: RootState) => state.requests.items.filter((r) => r.ownerId === userId));
+ const dispatch = useDispatch(); 
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Welcome, {name}</Text>
+
+      <Link href="/book" asChild>
+        <Pressable style={styles.button}>
+          <Text style={styles.buttonText}>Book a Caregiver</Text>
+        </Pressable>
+      </Link>
+
+      <Text style={styles.sectionLabel}>Your requests</Text>
+
+      <FlatList
+        data={requests}
+        keyExtractor={(item) => item.id}
+        style={{ width: "100%" }}
+        contentContainerStyle={{ paddingHorizontal: 24 }}
+        ListEmptyComponent={<Text style={styles.empty}>No requests yet.</Text>}
+        renderItem={({ item }) => (
+          <Link href={{ pathname: "/request/[id]", params: { id: item.id } }} asChild>
+    <Pressable style={styles.card}>
+      <Text style={styles.cardTitle}>{item.careType}</Text>
+      <Text style={styles.cardMeta}>
+        {item.durationValue} {item.durationType.toLowerCase()} — {item.address}
+      </Text>
+      <Text style={styles.badge}>{item.status}</Text>
+    </Pressable>
+   
+  </Link>
+        )}
+      />
+        {__DEV__ && (
+        <Pressable
+          style={styles.resetButton}
+          onPress={() => {
+            dispatch(setUser({ id: "", name: "" }));
+            router.replace("/");
+          }}
+        >
+          <Text style={styles.resetText}>Reset App (dev only)</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: "center",
+    paddingTop: 60,
+    backgroundColor: "#F7F5F2",
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: "700",
+    marginBottom: 20,
+    color: "#1D3D47",
+  },
+  button: {
+    backgroundColor: "#1D3D47",
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    borderRadius: 8,
+    marginBottom: 24,
+  },
+  buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  sectionLabel: {
+    alignSelf: "flex-start",
+    marginLeft: 24,
+    fontSize: 13,
+    color: "#5A6672",
+    marginBottom: 10,
+    textTransform: "uppercase",
+  },
+  empty: { color: "#8A93A0", fontSize: 13 },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: "#E5E8EB",
+  },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: "#1D3D47" },
+  cardMeta: { fontSize: 13, color: "#5A6672", marginTop: 2 },
+  badge: {
+    fontSize: 11,
+    color: "#B8860B",
+    marginTop: 6,
+    textTransform: "uppercase",
+    fontWeight: "600",
+  },
+    resetButton: { marginTop: 30, padding: 10 },
+  resetText: { color: "#B0B0B0", fontSize: 12, textDecorationLine: "underline" },
+});

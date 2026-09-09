@@ -1,0 +1,126 @@
+import { addRequest } from "@/store/requestSlice";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+import { saveRequestToFirestore } from "@/firebase/requests";
+import { RootState } from "@/store";
+
+export default function Confirm() {
+  const { careType, durationType, durationValue, address, notes } =
+    useLocalSearchParams();
+  const dispatch = useDispatch();
+  const [showToast, setShowToast] = useState(false);
+   const [submitting, setSubmitting] = useState(false);
+   const userId = useSelector((state: RootState) => state.user.id);
+
+   function handleConfirm() {
+    if (submitting) return;
+    setSubmitting(true);
+    const id = Date.now().toString();
+    const requestData = {
+        ownerId: userId,
+      careType: careType as string,
+      durationType: durationType as string,
+      durationValue: durationValue as string,
+      address: address as string,
+      notes: (notes as string) || "",
+    };
+    dispatch(
+      addRequest({ id, ...requestData })
+    );
+
+    
+       saveRequestToFirestore(id, requestData).catch((err) =>
+      console.log("Firestore save failed:", err)
+    );
+    setShowToast(true);
+    setTimeout(() => {
+      router.push("/home");
+    }, 1600);
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ padding: 24 }}
+    >
+      <Text style={styles.heading}>Confirm your request</Text>
+
+      <View style={styles.card}>
+        <Row label="Care type" value={careType as string} />
+        <Row
+          label="Duration"
+          value={`${durationValue} ${(durationType as string)?.toLowerCase()}`}
+        />
+        <Row label="Address" value={address as string} />
+        {notes ? <Row label="Notes" value={notes as string} /> : null}
+      </View>
+
+     <Pressable
+        style={[styles.confirmButton, submitting && { opacity: 0.5 }]}
+        onPress={handleConfirm}
+        disabled={submitting}
+      >
+        <Text style={styles.confirmText}>Confirm Request</Text>
+      </Pressable>
+      {showToast && (
+        <View style={styles.toast}>
+          <Text style={styles.toastText}>Request sent</Text>
+          <Text style={styles.toastSubtext}>
+            We&apos;ll notify you once a caregiver accepts.
+          </Text>
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F7F5F2" },
+  heading: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#1D3D47",
+    marginBottom: 20,
+  },
+  card: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#E5E8EB",
+  },
+  row: { marginBottom: 14 },
+  rowLabel: { fontSize: 12, color: "#8A93A0", marginBottom: 3 },
+  rowValue: { fontSize: 15, color: "#1D3D47" },
+  confirmButton: {
+    backgroundColor: "#1D3D47",
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: "center",
+    marginTop: 28,
+    marginBottom: 40,
+  },
+  confirmText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  toast: {
+    position: "absolute",
+    bottom: 30,
+    left: 24,
+    right: 24,
+    backgroundColor: "#1D3D47",
+    borderRadius: 10,
+    padding: 14,
+  },
+  toastText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  toastSubtext: { color: "#D8DCE1", fontSize: 12, marginTop: 3 },
+});

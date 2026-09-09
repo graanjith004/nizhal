@@ -1,0 +1,156 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+const CARE_TYPES = ["Companion Care", "Medication Support", "Appointment Support"];
+const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
+
+export default function Book() {
+  const [careType, setCareType] = useState("Companion Care");
+  const [durationType, setDurationType] = useState("Days");
+  const [durationValue, setDurationValue] = useState("1");
+  const [address, setAddress] = useState("");
+  const [notes, setNotes] = useState("");
+
+  function handleSubmit() {
+    if (!address.trim()) {
+      Alert.alert(
+        "Missing info",
+        "Please enter the address where care is needed.",
+      );
+      return;
+    }
+    router.push({
+      pathname: "/confirm",
+      params: { careType, durationType, durationValue, address, notes },
+    });
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ padding: 24 }}
+    >
+      <Text style={styles.heading}>Book a Caregiver</Text>
+
+      <Text style={styles.label}>What kind of care is needed?</Text>
+      <View style={styles.chipRow}>
+        {CARE_TYPES.map((type) => (
+          <Pressable
+            key={type}
+            style={[styles.chip, careType === type && styles.chipActive]}
+            onPress={() => setCareType(type)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                careType === type && styles.chipTextActive,
+              ]}
+            >
+              {type}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.label}>Duration</Text>
+      <View style={styles.chipRow}>
+        {DURATION_TYPES.map((type) => (
+          <Pressable
+            key={type}
+            style={[styles.chip, durationType === type && styles.chipActive]}
+            onPress={() => setDurationType(type)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                durationType === type && styles.chipTextActive,
+              ]}
+            >
+              {type}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.label}>How many {durationType.toLowerCase()}?</Text>
+      <TextInput
+        style={styles.input}
+        value={durationValue}
+        onChangeText={setDurationValue}
+        keyboardType="number-pad"
+      />
+
+      <Text style={styles.label}>Address</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Parent's home address"
+        value={address}
+        onChangeText={setAddress}
+        multiline
+      />
+
+      <Text style={styles.label}>Notes (optional)</Text>
+      <TextInput
+        style={[styles.input, { height: 70 }]}
+        placeholder="Anything the caregiver should know"
+        value={notes}
+        onChangeText={setNotes}
+        multiline
+      />
+
+      <Pressable style={styles.submitButton} onPress={handleSubmit}>
+        <Text style={styles.submitText}>Review Request</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F7F5F2" },
+  heading: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#1D3D47",
+    marginBottom: 20,
+  },
+  label: { fontSize: 13, color: "#5A6672", marginBottom: 8, marginTop: 16 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    borderWidth: 1,
+    borderColor: "#D8DCE1",
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    backgroundColor: "#FFFFFF",
+  },
+  chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
+  chipText: { fontSize: 13, color: "#5A6672" },
+  chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
+  input: {
+    borderWidth: 1,
+    borderColor: "#D8DCE1",
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    backgroundColor: "#FFFFFF",
+  },
+  submitButton: {
+    backgroundColor: "#1D3D47",
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: "center",
+    marginTop: 28,
+    marginBottom: 40,
+  },
+  submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+});

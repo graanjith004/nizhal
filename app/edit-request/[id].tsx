@@ -1,0 +1,192 @@
+import {
+  updateRequestInFirestore
+} from "@/firebase/requests";
+import { RootState } from "@/store";
+import { updateRequest } from "@/store/requestSlice";
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+
+const CARE_TYPES = [
+  "Companion Care",
+  "Medication Support",
+  "Appointment Support",
+];
+const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
+
+export default function EditRequest() {
+  const { id } = useLocalSearchParams();
+  const dispatch = useDispatch();
+  const request = useSelector((state: RootState) =>
+    state.requests.items.find((r) => r.id === id),
+  );
+
+  const [careType, setCareType] = useState(request?.careType ?? CARE_TYPES[0]);
+  const [durationType, setDurationType] = useState(
+    request?.durationType ?? DURATION_TYPES[1],
+  );
+  const [durationValue, setDurationValue] = useState(
+    request?.durationValue ?? "1",
+  );
+  const [address, setAddress] = useState(request?.address ?? "");
+  const [notes, setNotes] = useState(request?.notes ?? "");
+  const [error, setError] = useState("");
+
+  if (!request) {
+    return (
+      <View style={styles.container}>
+        <Text>Request not found.</Text>
+      </View>
+    );
+  }
+
+  function handleSave() {
+    console.log("SAVE BUTTON PRESSED");
+    if (!durationValue.trim()) {
+      setError("Please enter the duration.");
+      return;
+    }
+    if (!address.trim()) {
+      setError("Please enter the address where care is needed.");
+      return;
+    }
+    setError("");
+
+    const changes = { careType, durationType, durationValue, address, notes };
+
+    dispatch(updateRequest({ id: request!.id, changes }));
+    updateRequestInFirestore(request!.id, changes).catch((err) =>
+      console.log("Firestore update failed:", err),
+    );
+
+    router.push("/home");
+  }
+
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={{ padding: 24 }}
+    >
+      <Text style={styles.heading}>Edit Request</Text>
+
+      <Text style={styles.label}>What kind of care is needed?</Text>
+      <View style={styles.chipRow}>
+        {CARE_TYPES.map((type) => (
+          <Pressable
+            key={type}
+            style={[styles.chip, careType === type && styles.chipActive]}
+            onPress={() => setCareType(type)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                careType === type && styles.chipTextActive,
+              ]}
+            >
+              {type}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.label}>Duration</Text>
+      <View style={styles.chipRow}>
+        {DURATION_TYPES.map((type) => (
+          <Pressable
+            key={type}
+            style={[styles.chip, durationType === type && styles.chipActive]}
+            onPress={() => setDurationType(type)}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                durationType === type && styles.chipTextActive,
+              ]}
+            >
+              {type}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <Text style={styles.label}>How many {durationType.toLowerCase()}?</Text>
+      <TextInput
+        style={styles.input}
+        value={durationValue}
+        onChangeText={setDurationValue}
+        keyboardType="number-pad"
+      />
+
+      <Text style={styles.label}>Address</Text>
+      <TextInput
+        style={styles.input}
+        value={address}
+        onChangeText={setAddress}
+        multiline
+      />
+      {error ? <Text style={styles.errorText}> {error}</Text> : null}
+
+      <Text style={styles.label}>Notes (optional)</Text>
+      <TextInput
+        style={[styles.input, { height: 70 }]}
+        value={notes}
+        onChangeText={setNotes}
+        multiline
+      />
+
+      <Pressable style={styles.saveButton} onPress={handleSave}>
+        <Text style={styles.saveText}>Save Changes</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F7F5F2" },
+  heading: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: "#1D3D47",
+    marginBottom: 20,
+  },
+  label: { fontSize: 13, color: "#5A6672", marginBottom: 8, marginTop: 16 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    borderWidth: 1,
+    borderColor: "#D8DCE1",
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    backgroundColor: "#FFFFFF",
+  },
+  chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
+  chipText: { fontSize: 13, color: "#5A6672" },
+  chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
+  input: {
+    borderWidth: 1,
+    borderColor: "#D8DCE1",
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    fontSize: 15,
+    backgroundColor: "#FFFFFF",
+  },
+  saveButton: {
+    backgroundColor: "#1D3D47",
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: "center",
+    marginTop: 28,
+    marginBottom: 40,
+  },
+  errorText: { color: "#C0392B", fontSize: 12, marginTop: 6 },
+  saveText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+});
