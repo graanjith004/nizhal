@@ -7,7 +7,7 @@ import { saveRequestToFirestore } from "@/firebase/requests";
 import { RootState } from "@/store";
 
 export default function Confirm() {
-  const { careType, durationType, durationValue, address, notes } =
+  const { careType, durationType, durationValue, address, notes, estimatedCustomerCost } =
     useLocalSearchParams();
   const dispatch = useDispatch();
   const [showToast, setShowToast] = useState(false);
@@ -25,6 +25,7 @@ export default function Confirm() {
       durationValue: durationValue as string,
       address: address as string,
       notes: (notes as string) || "",
+      estimatedCustomerCost: Number(estimatedCustomerCost) || 0,
     };
     dispatch(
       addRequest({ id, ...requestData })
@@ -55,6 +56,7 @@ export default function Confirm() {
         />
         <Row label="Address" value={address as string} />
         {notes ? <Row label="Notes" value={notes as string} /> : null}
+      <Row label="Estimated cost" value={`₹${Number(estimatedCustomerCost).toLocaleString("en-IN")}`} />
       </View>
 
      <Pressable
@@ -81,6 +83,7 @@ function Row({ label, value }: { label: string; value: string }) {
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.rowValue}>{value}</Text>
+      
     </View>
   );
 }

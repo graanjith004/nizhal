@@ -8,6 +8,7 @@ export async function saveRequestToFirestore(id: string, request: {
   durationValue: string;
   address: string;
   notes: string;
+  estimatedCustomerCost: number;
 }) {
   await setDoc(doc(db, "requests", id), {
     ...request,
@@ -23,6 +24,7 @@ export async function updateRequestInFirestore(id: string, changes: Partial<{
   address: string;
   notes: string;
   status: string;
+  estimatedCustomerCost: number;
 }>) {
   await updateDoc(doc(db, "requests", id), changes);
 }

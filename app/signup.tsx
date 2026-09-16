@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, TextInput, StyleSheet, Pressable, Alert } from "react-native";
+import { View, Text, TextInput, StyleSheet, Pressable, Alert, Keyboard } from "react-native";
 import { router } from "expo-router";
 import { setUser } from "@/store/userSlice";
 import { useDispatch } from "react-redux";
@@ -9,16 +9,29 @@ export default function SignUp() {
   const [phone, setPhone] = useState("");
     const dispatch = useDispatch();
     
-function generateDummyId() {
-  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+function hashString(str: string): string {
+  let hash = 5381;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash * 33) ^ str.charCodeAt(i);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+function generateDummyId(name: string, phone: string) {
+  return `local-${hashString(name.trim().toLowerCase() + "|" + phone.trim())}`;
 }
   function handleContinue() {
-    if (!name.trim() || !phone.trim()) {
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName || !trimmedPhone) {
       Alert.alert("Missing info", "Please enter your name and phone number.");
       return;
     }
-    dispatch(setUser({ id: generateDummyId(), name }));
-    router.push("/home");
+
+    Keyboard.dismiss();
+    dispatch(setUser({ id: generateDummyId(trimmedName, trimmedPhone), name: trimmedName }));
+    router.replace("/home");
   }
 
   return (

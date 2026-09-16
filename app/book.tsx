@@ -9,9 +9,11 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { calculateEstimate } from "@/utils/pricing";
 
-const CARE_TYPES = ["Companion Care", "Medication Support", "Appointment Support"];
-const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
+
+
+
 
 export default function Book() {
   const [careType, setCareType] = useState("Companion Care");
@@ -19,6 +21,8 @@ export default function Book() {
   const [durationValue, setDurationValue] = useState("1");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+
+  const estimate = calculateEstimate(careType, durationType, durationValue);
 
   function handleSubmit() {
     if (!address.trim()) {
@@ -30,7 +34,13 @@ export default function Book() {
     }
     router.push({
       pathname: "/confirm",
-      params: { careType, durationType, durationValue, address, notes },
+     params: {
+      careType,
+      durationType,
+      durationValue,
+      address,
+      notes,
+      estimatedCustomerCost: estimate.estimatedCustomerCost.toString(),},
     });
   }
 
@@ -107,6 +117,16 @@ export default function Book() {
         multiline
       />
 
+<View style={styles.estimateBox}>
+  <Text style={styles.estimateLabel}>Estimated cost</Text>
+  <Text style={styles.estimateAmount}>₹{estimate.estimatedCustomerCost.toLocaleString("en-IN")}</Text>
+  {estimate.discountPercent > 0 && (
+    <Text style={styles.estimateSavings}>
+      {estimate.discountPercent}% off hourly rate — you save ₹{estimate.savings.toLocaleString("en-IN")}
+    </Text>
+  )}
+  <Text style={styles.estimateNote}>Final price confirmed by your caregiver</Text>
+</View>
       <Pressable style={styles.submitButton} onPress={handleSubmit}>
         <Text style={styles.submitText}>Review Request</Text>
       </Pressable>
@@ -153,4 +173,16 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+estimateBox: {
+  backgroundColor: "#FFFFFF",
+  borderRadius: 10,
+  padding: 16,
+  borderWidth: 1,
+  borderColor: "#E5E8EB",
+  marginTop: 24,
+},
+estimateLabel: { fontSize: 12, color: "#8A93A0" },
+estimateAmount: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginTop: 4 },
+estimateSavings: { fontSize: 13, color: "#2E7D32", marginTop: 6, fontWeight: "600" },
+estimateNote: { fontSize: 11, color: "#8A93A0", marginTop: 8 },
 });

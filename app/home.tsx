@@ -3,12 +3,17 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSelector,useDispatch } from "react-redux";
 import { router,Link } from "expo-router";
 import { setUser } from "@/store/userSlice";
+import { useMemo } from "react";
 
 
-export default function Home() {
-  const userId = useSelector((state: RootState) => state.user.id);
+export default function Home() {  
    const name = useSelector((state: RootState) => state.user.name);
-  const requests = useSelector((state: RootState) => state.requests.items.filter((r) => r.ownerId === userId));
+  const userId = useSelector((state: RootState) => state.user.id);
+const items = useSelector((state: RootState) => state.requests.items);
+const requests = useMemo(
+  () => items.filter((r) => r.ownerId === userId),
+  [items, userId]
+);
  const dispatch = useDispatch(); 
 
   return (

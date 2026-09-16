@@ -8,6 +8,7 @@ export type CareRequest = {
   durationValue: string;
   address: string;
   notes: string;
+  estimatedCustomerCost: number;
   status: "pending" | "accepted" | "completed" | "cancelled";
 };
 

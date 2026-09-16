@@ -8,6 +8,7 @@ import { Link, router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
+
 export default function RequestDetail() {
   const { id } = useLocalSearchParams();
   const dispatch = useDispatch();
@@ -97,6 +98,7 @@ export default function RequestDetail() {
           <Text style={styles.deleteText}>Delete Request</Text>
         </Pressable>
       )}
+      <Row label="Estimated cost" value={`₹${request.estimatedCustomerCost.toLocaleString("en-IN")}`} />
     </View>
   );
 }
