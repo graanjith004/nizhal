@@ -21,6 +21,8 @@ export default function Book() {
   const [durationValue, setDurationValue] = useState("1");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const CARE_TYPES = ["Companion Care", "Medication Support", "Appointment Support"];
+const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
 
   const estimate = calculateEstimate(careType, durationType, durationValue);
 
