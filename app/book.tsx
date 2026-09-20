@@ -5,26 +5,46 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { calculateEstimate } from "@/utils/pricing";
-
-
-
-
+import { calculateEstimate, CARE_TYPE_DESCRIPTIONS } from "@/utils/pricing";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState } from "@/store";
+import { addAddress } from "@/store/addressSlice";
+import {
+  todayISO,
+  nowTime,
+  computeEndDateTime,
+  formatDateDisplay,
+  formatTimeDisplay,
+} from "@/utils/date";
+import DateStepper from "@/components/DateStepper";
+import TimeStepper from "@/components/TimeStepper";
+import StepIndicator from "@/components/StepIndicator";
+import AddressPicker from "@/components/AddressPicker";
 
 export default function Book() {
+  const dispatch = useDispatch();
+  const userId = useSelector((state: RootState) => state.user.id);
+  const savedAddresses = useSelector((state: RootState) =>
+    state.addresses.items.filter((a) => a.ownerId === userId),
+  );
   const [careType, setCareType] = useState("Companion Care");
   const [durationType, setDurationType] = useState("Days");
   const [durationValue, setDurationValue] = useState("1");
+  const [startDate, setStartDate] = useState(todayISO());
+  const [startTime, setStartTime] = useState(nowTime());
+  const [repeatWeekly, setRepeatWeekly] = useState(false);
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const CARE_TYPES = ["Companion Care", "Medication Support", "Appointment Support"];
 const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
 
   const estimate = calculateEstimate(careType, durationType, durationValue);
+  const { endDate, endTime } = computeEndDateTime(startDate, startTime, durationType, durationValue);
 
   function handleSubmit() {
     if (!address.trim()) {
@@ -40,6 +60,9 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
       careType,
       durationType,
       durationValue,
+      startDate,
+      startTime,
+      repeatWeekly: repeatWeekly.toString(),
       address,
       notes,
       estimatedCustomerCost: estimate.estimatedCustomerCost.toString(),},
@@ -52,6 +75,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
       contentContainerStyle={{ padding: 24 }}
     >
       <Text style={styles.heading}>Book a Caregiver</Text>
+      <StepIndicator step={1} total={2} label="Your request" />
 
       <Text style={styles.label}>What kind of care is needed?</Text>
       <View style={styles.chipRow}>
@@ -72,6 +96,9 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
           </Pressable>
         ))}
       </View>
+      {CARE_TYPE_DESCRIPTIONS[careType] ? (
+        <Text style={styles.careTypeDescription}>{CARE_TYPE_DESCRIPTIONS[careType]}</Text>
+      ) : null}
 
       <Text style={styles.label}>Duration</Text>
       <View style={styles.chipRow}>
@@ -101,7 +128,29 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
         keyboardType="number-pad"
       />
 
+      <Text style={styles.label}>When should care begin?</Text>
+      <DateStepper value={startDate} onChange={setStartDate} />
+
+      <Text style={styles.label}>What time should the caregiver arrive?</Text>
+      <TimeStepper value={startTime} onChange={setStartTime} />
+
+      <View style={styles.toggleRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.toggleLabel}>Repeat weekly</Text>
+          <Text style={styles.toggleSubtext}>For ongoing care needs — we'll set this up as a recurring request</Text>
+        </View>
+        <Switch value={repeatWeekly} onValueChange={setRepeatWeekly} />
+      </View>
+
       <Text style={styles.label}>Address</Text>
+      <AddressPicker
+        addresses={savedAddresses}
+        value={address}
+        onSelect={setAddress}
+        onSave={(label) =>
+          dispatch(addAddress({ id: Date.now().toString(), ownerId: userId, label, address }))
+        }
+      />
       <TextInput
         style={styles.input}
         placeholder="Parent's home address"
@@ -118,6 +167,16 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
         onChangeText={setNotes}
         multiline
       />
+
+<View style={styles.windowBox}>
+  <Text style={styles.windowLabel}>Care window</Text>
+  <Text style={styles.windowText}>
+    From {formatDateDisplay(startDate)} at {formatTimeDisplay(startTime)}
+  </Text>
+  <Text style={styles.windowText}>
+    To {formatDateDisplay(endDate)} at {formatTimeDisplay(endTime)}
+  </Text>
+</View>
 
 <View style={styles.estimateBox}>
   <Text style={styles.estimateLabel}>Estimated cost</Text>
@@ -157,6 +216,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
   chipText: { fontSize: 13, color: "#5A6672" },
   chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
+  careTypeDescription: { fontSize: 12, color: "#8A93A0", marginTop: 6, fontStyle: "italic" },
   input: {
     borderWidth: 1,
     borderColor: "#D8DCE1",
@@ -166,6 +226,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     backgroundColor: "#FFFFFF",
   },
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D8DCE1",
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 16,
+    gap: 10,
+  },
+  toggleLabel: { fontSize: 14, color: "#1D3D47", fontWeight: "600" },
+  toggleSubtext: { fontSize: 11, color: "#8A93A0", marginTop: 2 },
   submitButton: {
     backgroundColor: "#1D3D47",
     paddingVertical: 14,
@@ -175,13 +248,23 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
-estimateBox: {
+windowBox: {
   backgroundColor: "#FFFFFF",
   borderRadius: 10,
   padding: 16,
   borderWidth: 1,
   borderColor: "#E5E8EB",
   marginTop: 24,
+},
+windowLabel: { fontSize: 12, color: "#8A93A0" },
+windowText: { fontSize: 14, color: "#1D3D47", marginTop: 4, fontWeight: "600" },
+estimateBox: {
+  backgroundColor: "#FFFFFF",
+  borderRadius: 10,
+  padding: 16,
+  borderWidth: 1,
+  borderColor: "#E5E8EB",
+  marginTop: 16,
 },
 estimateLabel: { fontSize: 12, color: "#8A93A0" },
 estimateAmount: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginTop: 4 },

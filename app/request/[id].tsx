@@ -4,6 +4,7 @@ import {
 } from "@/firebase/requests";
 import { RootState } from "@/store";
 import { cancelRequest, deleteRequest } from "@/store/requestSlice";
+import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
@@ -64,6 +65,11 @@ export default function RequestDetail() {
   const canDelete =
     request.status === "cancelled" || request.status === "completed";
 
+  const hasSchedule = !!(request.startDate && request.startTime);
+  const { endDate, endTime } = hasSchedule
+    ? computeEndDateTime(request.startDate, request.startTime, request.durationType, request.durationValue)
+    : { endDate: "", endTime: "" };
+
   return (
     <View style={styles.container}>
       <Text style={styles.heading}>{request.careType}</Text>
@@ -74,6 +80,19 @@ export default function RequestDetail() {
           label="Duration"
           value={`${request.durationValue} ${request.durationType.toLowerCase()}`}
         />
+        {hasSchedule && (
+          <>
+            <Row
+              label="Start"
+              value={`${formatDateDisplay(request.startDate)} at ${formatTimeDisplay(request.startTime)}`}
+            />
+            <Row
+              label="End (estimated)"
+              value={`${formatDateDisplay(endDate)} at ${formatTimeDisplay(endTime)}`}
+            />
+          </>
+        )}
+        <Row label="Repeats" value={request.repeatWeekly ? "Every week" : "One-time"} />
         <Row label="Address" value={request.address} />
         {request.notes ? <Row label="Notes" value={request.notes} /> : null}
       </View>
@@ -98,7 +117,10 @@ export default function RequestDetail() {
           <Text style={styles.deleteText}>Delete Request</Text>
         </Pressable>
       )}
-      <Row label="Estimated cost" value={`₹${request.estimatedCustomerCost.toLocaleString("en-IN")}`} />
+      <Row
+        label="Estimated cost"
+        value={`₹${(request.estimatedCustomerCost ?? 0).toLocaleString("en-IN")}`}
+      />
     </View>
   );
 }

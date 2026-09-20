@@ -4,6 +4,12 @@ export const HOURLY_RATES: Record<string, number> = {
   "Appointment Support": 170,
 };
 
+export const CARE_TYPE_DESCRIPTIONS: Record<string, string> = {
+  "Companion Care": "Friendly visits, conversation, light help around the house",
+  "Medication Support": "Reminders and help administering prescribed medication",
+  "Appointment Support": "Accompaniment to and from doctor visits and errands",
+};
+
 export const DURATION_CONFIG: Record<string, { hoursPerUnit: number; discount: number }> = {
   Hours: { hoursPerUnit: 1, discount: 0 },
   Days: { hoursPerUnit: 24, discount: 0.5 },

@@ -9,12 +9,24 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import { calculateEstimate } from "@/utils/pricing";
+import { calculateEstimate, CARE_TYPE_DESCRIPTIONS } from "@/utils/pricing";
+import { addAddress } from "@/store/addressSlice";
+import {
+  todayISO,
+  defaultStartTime,
+  computeEndDateTime,
+  formatDateDisplay,
+  formatTimeDisplay,
+} from "@/utils/date";
+import DateStepper from "@/components/DateStepper";
+import TimeStepper from "@/components/TimeStepper";
+import AddressPicker from "@/components/AddressPicker";
 
 const CARE_TYPES = [
   "Companion Care",
@@ -29,6 +41,10 @@ export default function EditRequest() {
   const request = useSelector((state: RootState) =>
     state.requests.items.find((r) => r.id === id),
   );
+  const userId = useSelector((state: RootState) => state.user.id);
+  const savedAddresses = useSelector((state: RootState) =>
+    state.addresses.items.filter((a) => a.ownerId === userId),
+  );
 
   const [careType, setCareType] = useState(request?.careType ?? CARE_TYPES[0]);
   const [durationType, setDurationType] = useState(
@@ -37,9 +53,13 @@ export default function EditRequest() {
   const [durationValue, setDurationValue] = useState(
     request?.durationValue ?? "1",
   );
+  const [startDate, setStartDate] = useState(request?.startDate ?? todayISO());
+  const [startTime, setStartTime] = useState(request?.startTime ?? defaultStartTime());
+  const [repeatWeekly, setRepeatWeekly] = useState(request?.repeatWeekly ?? false);
   const [address, setAddress] = useState(request?.address ?? "");
   const [notes, setNotes] = useState(request?.notes ?? "");
   const estimate = calculateEstimate(careType, durationType, durationValue);
+  const { endDate, endTime } = computeEndDateTime(startDate, startTime, durationType, durationValue);
   const [error, setError] = useState("");
 
   if (!request) {
@@ -62,7 +82,7 @@ export default function EditRequest() {
     }
     setError("");
 
-    const changes = { careType, durationType, durationValue, address, notes,
+    const changes = { careType, durationType, durationValue, startDate, startTime, repeatWeekly, address, notes,
     estimatedCustomerCost: estimate.estimatedCustomerCost, };
 
     dispatch(updateRequest({ id: request!.id, changes }));
@@ -99,6 +119,9 @@ export default function EditRequest() {
           </Pressable>
         ))}
       </View>
+      {CARE_TYPE_DESCRIPTIONS[careType] ? (
+        <Text style={styles.careTypeDescription}>{CARE_TYPE_DESCRIPTIONS[careType]}</Text>
+      ) : null}
 
       <Text style={styles.label}>Duration</Text>
       <View style={styles.chipRow}>
@@ -128,7 +151,29 @@ export default function EditRequest() {
         keyboardType="number-pad"
       />
 
+      <Text style={styles.label}>When should care begin?</Text>
+      <DateStepper value={startDate} onChange={setStartDate} />
+
+      <Text style={styles.label}>What time should the caregiver arrive?</Text>
+      <TimeStepper value={startTime} onChange={setStartTime} />
+
+      <View style={styles.toggleRow}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.toggleLabel}>Repeat weekly</Text>
+          <Text style={styles.toggleSubtext}>For ongoing care needs — we'll set this up as a recurring request</Text>
+        </View>
+        <Switch value={repeatWeekly} onValueChange={setRepeatWeekly} />
+      </View>
+
       <Text style={styles.label}>Address</Text>
+      <AddressPicker
+        addresses={savedAddresses}
+        value={address}
+        onSelect={setAddress}
+        onSave={(label) =>
+          dispatch(addAddress({ id: Date.now().toString(), ownerId: userId, label, address }))
+        }
+      />
       <TextInput
         style={styles.input}
         value={address}
@@ -144,6 +189,15 @@ export default function EditRequest() {
         onChangeText={setNotes}
         multiline
       />
+      <View style={styles.windowBox}>
+  <Text style={styles.windowLabel}>Care window</Text>
+  <Text style={styles.windowText}>
+    From {formatDateDisplay(startDate)} at {formatTimeDisplay(startTime)}
+  </Text>
+  <Text style={styles.windowText}>
+    To {formatDateDisplay(endDate)} at {formatTimeDisplay(endTime)}
+  </Text>
+</View>
       <View style={styles.estimateBox}>
   <Text style={styles.estimateLabel}>Updated estimated cost</Text>
   <Text style={styles.estimateAmount}>₹{estimate.estimatedCustomerCost.toLocaleString("en-IN")}</Text>
@@ -181,6 +235,7 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
   chipText: { fontSize: 13, color: "#5A6672" },
   chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
+  careTypeDescription: { fontSize: 12, color: "#8A93A0", marginTop: 6, fontStyle: "italic" },
   input: {
     borderWidth: 1,
     borderColor: "#D8DCE1",
@@ -190,6 +245,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     backgroundColor: "#FFFFFF",
   },
+  toggleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1,
+    borderColor: "#D8DCE1",
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 16,
+    gap: 10,
+  },
+  toggleLabel: { fontSize: 14, color: "#1D3D47", fontWeight: "600" },
+  toggleSubtext: { fontSize: 11, color: "#8A93A0", marginTop: 2 },
   saveButton: {
     backgroundColor: "#1D3D47",
     paddingVertical: 14,
@@ -201,13 +269,23 @@ const styles = StyleSheet.create({
   errorText: { color: "#C0392B", fontSize: 12, marginTop: 6 },
   saveText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 
-estimateBox: {
+windowBox: {
   backgroundColor: "#FFFFFF",
   borderRadius: 10,
   padding: 16,
   borderWidth: 1,
   borderColor: "#E5E8EB",
   marginTop: 24,
+},
+windowLabel: { fontSize: 12, color: "#8A93A0" },
+windowText: { fontSize: 14, color: "#1D3D47", marginTop: 4, fontWeight: "600" },
+estimateBox: {
+  backgroundColor: "#FFFFFF",
+  borderRadius: 10,
+  padding: 16,
+  borderWidth: 1,
+  borderColor: "#E5E8EB",
+  marginTop: 16,
 },
 estimateLabel: { fontSize: 12, color: "#8A93A0" },
 estimateAmount: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginTop: 4 },

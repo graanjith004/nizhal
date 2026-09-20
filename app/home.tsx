@@ -1,4 +1,5 @@
 import { RootState } from "@/store";
+import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSelector,useDispatch } from "react-redux";
 import { router,Link } from "expo-router";
@@ -34,18 +35,30 @@ const requests = useMemo(
         style={{ width: "100%" }}
         contentContainerStyle={{ paddingHorizontal: 24 }}
         ListEmptyComponent={<Text style={styles.empty}>No requests yet.</Text>}
-        renderItem={({ item }) => (
+        renderItem={({ item }) => {
+          const hasSchedule = !!(item.startDate && item.startTime);
+          const { endDate } = hasSchedule
+            ? computeEndDateTime(item.startDate, item.startTime, item.durationType, item.durationValue)
+            : { endDate: "" };
+          return (
           <Link href={{ pathname: "/request/[id]", params: { id: item.id } }} asChild>
     <Pressable style={styles.card}>
       <Text style={styles.cardTitle}>{item.careType}</Text>
       <Text style={styles.cardMeta}>
         {item.durationValue} {item.durationType.toLowerCase()} — {item.address}
       </Text>
+      {hasSchedule && (
+        <Text style={styles.cardSchedule}>
+          {formatDateDisplay(item.startDate)} {formatTimeDisplay(item.startTime)} → {formatDateDisplay(endDate)}
+          {item.repeatWeekly ? "  •  repeats weekly" : ""}
+        </Text>
+      )}
       <Text style={styles.badge}>{item.status}</Text>
     </Pressable>
    
   </Link>
-        )}
+          );
+        }}
       />
         {__DEV__ && (
         <Pressable
@@ -102,6 +115,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontSize: 15, fontWeight: "600", color: "#1D3D47" },
   cardMeta: { fontSize: 13, color: "#5A6672", marginTop: 2 },
+  cardSchedule: { fontSize: 12, color: "#1D3D47", marginTop: 4, fontWeight: "600" },
   badge: {
     fontSize: 11,
     color: "#B8860B",

@@ -5,14 +5,20 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { saveRequestToFirestore } from "@/firebase/requests";
 import { RootState } from "@/store";
+import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
+import StepIndicator from "@/components/StepIndicator";
 
 export default function Confirm() {
-  const { careType, durationType, durationValue, address, notes, estimatedCustomerCost } =
+  const { careType, durationType, durationValue, startDate, startTime, repeatWeekly, address, notes, estimatedCustomerCost } =
     useLocalSearchParams();
   const dispatch = useDispatch();
   const [showToast, setShowToast] = useState(false);
    const [submitting, setSubmitting] = useState(false);
    const userId = useSelector((state: RootState) => state.user.id);
+
+   const { endDate, endTime } = (startDate && startTime)
+     ? computeEndDateTime(startDate as string, startTime as string, durationType as string, durationValue as string)
+     : { endDate: "", endTime: "" };
 
    function handleConfirm() {
     if (submitting) return;
@@ -23,6 +29,9 @@ export default function Confirm() {
       careType: careType as string,
       durationType: durationType as string,
       durationValue: durationValue as string,
+      startDate: startDate as string,
+      startTime: startTime as string,
+      repeatWeekly: repeatWeekly === "true",
       address: address as string,
       notes: (notes as string) || "",
       estimatedCustomerCost: Number(estimatedCustomerCost) || 0,
@@ -47,6 +56,7 @@ export default function Confirm() {
       contentContainerStyle={{ padding: 24 }}
     >
       <Text style={styles.heading}>Confirm your request</Text>
+      <StepIndicator step={2} total={2} label="Review & confirm" />
 
       <View style={styles.card}>
         <Row label="Care type" value={careType as string} />
@@ -54,6 +64,19 @@ export default function Confirm() {
           label="Duration"
           value={`${durationValue} ${(durationType as string)?.toLowerCase()}`}
         />
+        {startDate ? (
+          <Row
+            label="Start"
+            value={`${formatDateDisplay(startDate as string)} at ${formatTimeDisplay(startTime as string)}`}
+          />
+        ) : null}
+        {endDate ? (
+          <Row
+            label="End (estimated)"
+            value={`${formatDateDisplay(endDate)} at ${formatTimeDisplay(endTime)}`}
+          />
+        ) : null}
+        <Row label="Repeats" value={repeatWeekly === "true" ? "Every week" : "One-time"} />
         <Row label="Address" value={address as string} />
         {notes ? <Row label="Notes" value={notes as string} /> : null}
       <Row label="Estimated cost" value={`₹${Number(estimatedCustomerCost).toLocaleString("en-IN")}`} />
