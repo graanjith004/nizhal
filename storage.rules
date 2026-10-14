@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Paste this into Firebase Console -> Storage -> Rules (project:
+// care-app-bd8e4) and click Publish. There's no Firebase CLI set up in this
+// repo, so this file isn't deployed automatically -- it's kept here for
+// version control and review, and applied by hand in the console.
+//
+// Depends on the same real Firebase Auth uid as firestore.rules (see that
+// file's header). Without it, request.auth is always null and these rules
+// would deny everything (safe, but useless) or have to be left wide open.
+//
+// Upload path (confirmed from uploadVerificationDocument in
+// packages/shared/firestore.ts): caregivers/{caregiverId}/{kind}-{timestamp}.{ext}
+// -- e.g. caregivers/abc123/selfie-1697000000000.jpg
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /caregivers/{caregiverId}/{fileName} {
+      // Only the caregiver themself can upload or read their own KYC
+      // documents (selfie photo, intro video, government ID). No one else --
+      // not even other caregivers -- has any reason to read this path, since
+      // nothing customer-facing links to it directly.
+      allow read, write: if request.auth != null && request.auth.uid == caregiverId;
+    }
+  }
+}

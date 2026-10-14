@@ -2,5 +2,8 @@
   "name": "@care-connect/shared",
   "version": "1.0.0",
   "private": true,
-  "main": "index.ts"
+  "main": "index.ts",
+  "dependencies": {
+    "@react-native-async-storage/async-storage": "^2.1.0"
+  }
 }

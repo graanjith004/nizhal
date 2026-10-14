@@ -3,26 +3,9 @@ import { Text, TextInput, StyleSheet, Pressable, Alert, Keyboard, ScrollView } f
 import { router } from "expo-router";
 import { useDispatch } from "react-redux";
 import { setCaregiver, setCaregiverProfile } from "@/store/caregiverSlice";
-import { sanitizeFreeText, FIELD_LIMITS, CARE_TYPE_DESCRIPTIONS, CAREGIVER_ROLE_DETAILS, saveCaregiverToFirestore, getCaregiverFromFirestore, hasAllVerificationDocuments } from "@care-connect/shared";
+import { sanitizeFreeText, FIELD_LIMITS, CARE_TYPE_DESCRIPTIONS, CAREGIVER_ROLE_DETAILS, saveCaregiverToFirestore, getCaregiverFromFirestore, hasAllVerificationDocuments, ensureAuthenticatedUid } from "@care-connect/shared";
 
 const CARE_TYPES = Object.keys(CARE_TYPE_DESCRIPTIONS);
-
-function hashString(str: string): string {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 33) ^ str.charCodeAt(i);
-  }
-  return (hash >>> 0).toString(36);
-}
-
-// Prefixed "cg-" (rather than the Customer app's "local-") so a caregiver
-// and a customer signing up with the same name/phone on the same device
-// never collide on the same dummy id — they're stored in separate
-// Firestore collections ("caregivers" vs implied by "requests".ownerId),
-// but keeping the id spaces distinct avoids any future confusion too.
-function generateDummyId(name: string, phone: string) {
-  return `cg-${hashString(name.trim().toLowerCase() + "|" + phone.trim())}`;
-}
 
 export default function SignUp() {
   const [name, setName] = useState("");
@@ -51,10 +34,14 @@ export default function SignUp() {
     }
 
     Keyboard.dismiss();
-    const id = generateDummyId(cleanName, trimmedPhone);
-
     setSubmitting(true);
     try {
+      // A real, Firebase-verified identity (replaces the old name+phone
+      // hash, which had nothing behind it security rules could check) --
+      // name/phone are now just profile info, not identity material. Each
+      // app (customer/provider) has its own persisted session, so there's
+      // no longer any need for a "cg-" prefix to avoid id collisions.
+      const id = await ensureAuthenticatedUid();
       await saveCaregiverToFirestore(id, { name: cleanName, phone: trimmedPhone, careTypesOffered });
       dispatch(setCaregiver({ id, name: cleanName, phone: trimmedPhone, careTypesOffered }));
 

@@ -3,25 +3,15 @@ import { View, Text, TextInput, StyleSheet, Pressable, Alert, Keyboard } from "r
 import { router } from "expo-router";
 import { setUser } from "@/store/userSlice";
 import { useDispatch } from "react-redux";
-import { sanitizeFreeText, FIELD_LIMITS } from "@care-connect/shared";
+import { sanitizeFreeText, FIELD_LIMITS, ensureAuthenticatedUid } from "@care-connect/shared";
 
 export default function SignUp() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-    const dispatch = useDispatch();
-    
-function hashString(str: string): string {
-  let hash = 5381;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash * 33) ^ str.charCodeAt(i);
-  }
-  return (hash >>> 0).toString(36);
-}
+  const [submitting, setSubmitting] = useState(false);
+  const dispatch = useDispatch();
 
-function generateDummyId(name: string, phone: string) {
-  return `local-${hashString(name.trim().toLowerCase() + "|" + phone.trim())}`;
-}
-  function handleContinue() {
+  async function handleContinue() {
     const cleanName = sanitizeFreeText(name, FIELD_LIMITS.name);
     const trimmedPhone = phone.trim();
 
@@ -31,8 +21,20 @@ function generateDummyId(name: string, phone: string) {
     }
 
     Keyboard.dismiss();
-    dispatch(setUser({ id: generateDummyId(cleanName, trimmedPhone), name: cleanName, phone: trimmedPhone }));
-    router.replace("/home");
+    setSubmitting(true);
+    try {
+      // A real, Firebase-verified identity (replaces the old name+phone
+      // hash, which had nothing behind it security rules could check) --
+      // name/phone are now just profile info, not identity material.
+      const id = await ensureAuthenticatedUid();
+      dispatch(setUser({ id, name: cleanName, phone: trimmedPhone }));
+      router.replace("/home");
+    } catch (err) {
+      console.log("Signup failed to authenticate:", err);
+      Alert.alert("Something went wrong", "Please check your connection and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -45,8 +47,8 @@ function generateDummyId(name: string, phone: string) {
       <Text style={styles.label}>Phone number</Text>
       <TextInput style={styles.input} placeholder="e.g. 9876543210" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
 
-      <Pressable style={styles.button} onPress={handleContinue}>
-        <Text style={styles.buttonText}>Continue</Text>
+      <Pressable style={[styles.button, submitting && styles.buttonDisabled]} onPress={handleContinue} disabled={submitting}>
+        <Text style={styles.buttonText}>{submitting ? "Creating..." : "Continue"}</Text>
       </Pressable>
     </View>
   );
@@ -58,5 +60,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: "#5A6672", marginBottom: 6, marginTop: 14 },
   input: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
   button: { backgroundColor: "#1D3D47", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28 },
+  buttonDisabled: { opacity: 0.6 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 });

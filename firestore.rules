@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// Paste this into Firebase Console -> Firestore Database -> Rules
+// (project: care-app-bd8e4) and click Publish. There's no Firebase CLI set
+// up in this repo, so this file isn't deployed automatically -- it's kept
+// here for version control and review, and applied by hand in the console.
+//
+// This depends on every signed-in user having a REAL Firebase Auth uid
+// (packages/shared/auth.ts's ensureAuthenticatedUid, wired into both apps'
+// signup screens). Before that existed, request.auth was always null and
+// no rule referencing request.auth.uid could ever have worked -- these
+// rules are meaningless without that piece in place first.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Customer booking requests. Lifecycle: created by its owner (customer)
+    // -> browsed, while pending and unclaimed, by any signed-in caregiver
+    // -> claimed by exactly one caregiver -> status walked forward by that
+    // same caregiver, or cancelled by either side.
+    match /requests/{requestId} {
+
+      // The owning customer: full read/delete of their own request, and
+      // update too, but never to reassign it to a different owner.
+      allow read, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId;
+
+      // A new request must be created by the same uid it's tagged with --
+      // nobody can create a booking "owned by" someone else.
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+
+      // "Available Jobs": any signed-in caregiver can read pending,
+      // unclaimed requests. Deliberately just `status == "pending"`, with
+      // no other condition on this allow line -- that's the exact shape
+      // subscribeToAvailableRequests() queries with (a single equality
+      // filter), which a Firestore list query's rule must match structurally
+      // or the whole query is rejected, not just filtered.
+      allow read: if isSignedIn() && resource.data.status == "pending";
+
+      // A caregiver's own assigned job: read it, and walk its status
+      // forward (on_the_way / arrived / in_progress / completed /
+      // cancelled+reason). caregiverId is always present once assigned, so
+      // a plain field check (not the safe `.get()` form) is fine here --
+      // and matches subscribeToCaregiverJobs()'s own query shape.
+      allow read, update: if isSignedIn() && resource.data.caregiverId == request.auth.uid;
+
+      // Claiming a job: the only case `caregiverId` is allowed to move from
+      // unset to someone's own uid, and only on a job that's genuinely
+      // still open (`.get('caregiverId', null)` used here instead of plain
+      // access, since a brand-new request never has this field at all --
+      // plain dot access on a missing field errors out the whole rule).
+      allow update: if isSignedIn()
+        && resource.data.status == "pending"
+        && resource.data.get('caregiverId', null) == null
+        && request.resource.data.caregiverId == request.auth.uid;
+    }
+
+    // Caregiver profiles -- own profile only (KYC fields, verification
+    // status, uploaded document URLs, online status/location). Nothing
+    // else reads this collection: customer-visible caregiver name/phone is
+    // denormalized onto the request doc at accept time instead (see
+    // acceptRequest in packages/shared/firestore.ts), so no cross-user
+    // access to this collection is needed at all.
+    match /caregivers/{caregiverId} {
+      allow read, write: if isSignedIn() && request.auth.uid == caregiverId;
+    }
+  }
+}

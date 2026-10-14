@@ -384,10 +384,14 @@ async function readLocalFileBytes(fileUri: string): Promise<Uint8Array> {
 async function uploadBytesToStorage(path: string, bytes: Uint8Array, mimeType: string): Promise<string> {
   const bucket = storage.app.options.storageBucket;
   const base = `https://firebasestorage.googleapis.com/v0/b/${bucket}/o`;
+  // fetch's RN/TS typings don't accept a Uint8Array directly as the body --
+  // slice out exactly the bytes this view covers (not the whole underlying
+  // buffer, which can be larger) into a plain ArrayBuffer, which they do accept.
+  const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
   const res = await fetch(`${base}?name=${encodeURIComponent(path)}`, {
     method: "POST",
     headers: { "Content-Type": mimeType },
-    body: bytes,
+    body: arrayBuffer,
   });
   const text = await res.text();
   if (!res.ok) {

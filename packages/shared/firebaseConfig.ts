@@ -1,6 +1,8 @@
 import { initializeApp } from "firebase/app";
 import { initializeFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+import { initializeAuth, getReactNativePersistence } from "firebase/auth";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDe5wjthTXIQrstS8Rz89VvdFk3gJ3FTYQ",
@@ -16,3 +18,10 @@ const app = initializeApp(firebaseConfig);
 // ("WebChannel ... transport errored"), so force long-polling.
 export const db = initializeFirestore(app, { experimentalForceLongPolling: true });
 export const storage = getStorage(app);
+// AsyncStorage persistence means a re-opened app restores the SAME signed-in
+// identity automatically (Firebase handles this, independent of Redux's own
+// lack of persistence) -- without it, every app restart would silently mint
+// a brand new anonymous identity and strand the previous one's data.
+export const auth = initializeAuth(app, {
+  persistence: getReactNativePersistence(AsyncStorage),
+});
