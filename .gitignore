@@ -41,3 +41,9 @@ app-example
 # generated native folders
 /ios
 /android
+
+# leftover from a monorepo restructure, safe to delete manually
+node_modules._delete_me_/
+expo-debug.log
+expo-web*.log
+error.txt
