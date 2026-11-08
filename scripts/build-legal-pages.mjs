@@ -1,6 +1,7 @@
 // Builds the public legal pages from their Markdown source:
 //   docs/launch/privacy-policy.md -> hosting/public/privacy.html
 //   docs/launch/terms.md          -> hosting/public/terms.html
+//   docs/launch/account-deletion.md -> hosting/public/account-deletion.html
 // Run with `npm run build:legal`; `firebase deploy --only hosting` runs it
 // first (predeploy in firebase.json). hosting/public is generated -- edit the
 // Markdown, never the HTML, so the text lives in one place.
@@ -14,6 +15,7 @@ mkdirSync(outDir, { recursive: true });
 const pages = [
   { source: "docs/launch/privacy-policy.md", out: "privacy.html", title: "CareConnect Privacy Policy" },
   { source: "docs/launch/terms.md", out: "terms.html", title: "CareConnect Terms of Service" },
+  { source: "docs/launch/account-deletion.md", out: "account-deletion.html", title: "CareConnect Account Deletion" },
 ];
 
 const unfilled = [];
@@ -51,7 +53,7 @@ ${marked.parse(markdown)}
 
 writeFileSync(
   new URL("index.html", outDir),
-  `<!doctype html><meta charset="utf-8"><title>CareConnect</title><p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a></p>\n`,
+  `<!doctype html><meta charset="utf-8"><title>CareConnect</title><p><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="account-deletion.html">Account Deletion</a></p>\n`,
 );
 
 if (unfilled.length) {

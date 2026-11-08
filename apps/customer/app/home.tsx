@@ -13,8 +13,8 @@ const STATUS_LABELS: Record<CareRequestStatus, string> = {
 };
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSelector,useDispatch } from "react-redux";
-import { router,Link } from "expo-router";
-import { setUser } from "@/store/userSlice";
+import { router,Link, type Href } from "expo-router";
+import { clearUser } from "@/store/userSlice";
 import { useMemo } from "react";
 
 
@@ -35,6 +35,12 @@ const requests = useMemo(
       <Link href="/book" asChild>
         <Pressable style={styles.button}>
           <Text style={styles.buttonText}>Book a Caregiver</Text>
+        </Pressable>
+      </Link>
+
+      <Link href={"/delete-account" as Href} asChild>
+        <Pressable style={styles.accountLink}>
+          <Text style={styles.accountLinkText}>Delete my account</Text>
         </Pressable>
       </Link>
 
@@ -75,7 +81,7 @@ const requests = useMemo(
         style={styles.resetButton}
         onPress={async () => {
           await signOutUser().catch((err) => console.log("Sign out failed:", err));
-          dispatch(setUser({ id: "", name: "", phone: "" }));
+          dispatch(clearUser());
           router.replace("/");
         }}
       >
@@ -135,4 +141,6 @@ const styles = StyleSheet.create({
   },
     resetButton: { marginTop: 30, padding: 10 },
   resetText: { color: "#B0B0B0", fontSize: 12, textDecorationLine: "underline" },
+  accountLink: { marginTop: 4, marginBottom: 4, padding: 8 },
+  accountLinkText: { color: "#8A4B45", fontSize: 12, textDecorationLine: "underline" },
 });

@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { router } from "expo-router";
 import { RootState } from "@/store";
-import { setCaregiverProfile } from "@/store/caregiverSlice";
+import { clearCaregiver, setCaregiverProfile } from "@/store/caregiverSlice";
+import { clearJobs } from "@/store/jobsSlice";
 import {
   CARE_TYPE_DESCRIPTIONS,
   sanitizeFreeText,
   updateCaregiverProfile,
+  authErrorMessage,
+  deleteCaregiverAccount,
 } from "@care-connect/shared";
 import VerificationUploads from "@/components/VerificationUploads";
 
@@ -31,6 +34,10 @@ export default function Settings() {
   const [emergencyPhone, setEmergencyPhone] = useState(savedEmergencyPhone ?? "");
   const [idNumber, setIdNumber] = useState(savedIdNumber ?? "");
   const [saving, setSaving] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   function toggleCareType(careType: string) {
     setSelectedCareTypes((prev) =>
@@ -63,6 +70,27 @@ export default function Settings() {
       Alert.alert("Something went wrong", "Please try again.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (deleting) return;
+    if (!deletePassword) {
+      setDeleteError("Enter your password to continue.");
+      return;
+    }
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await deleteCaregiverAccount(deletePassword);
+      dispatch(clearJobs());
+      dispatch(clearCaregiver());
+      router.replace("/");
+    } catch (err) {
+      console.log("Delete caregiver account failed", err);
+      setDeleteError(err instanceof Error && !(err as Error & { code?: string }).code ? err.message : authErrorMessage(err));
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -122,6 +150,38 @@ export default function Settings() {
       <Pressable style={[styles.saveButton, saving && styles.buttonDisabled]} onPress={handleSave} disabled={saving}>
         <Text style={styles.saveText}>{saving ? "Saving..." : "Save Changes"}</Text>
       </Pressable>
+
+      <View style={styles.deleteSection}>
+        <Text style={styles.deleteHeading}>Delete my account</Text>
+        <Text style={styles.deleteHint}>This permanently deletes your caregiver profile and your government ID, selfie and video files. Customers you worked for keep their own booking records, which still show your name and phone number. Ratings are not deleted. You can’t delete your account while you have an active job.</Text>
+        <Text style={styles.label}>Confirm with your password</Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Password"
+          value={deletePassword}
+          onChangeText={(value) => { setDeletePassword(value); setDeleteError(""); }}
+          secureTextEntry
+          autoCapitalize="none"
+          autoComplete="current-password"
+          editable={!deleting}
+        />
+        {deleteError ? <Text accessibilityRole="alert" style={styles.deleteError}>{deleteError}</Text> : null}
+        {confirmingDelete ? (
+          <View style={styles.confirmBox}>
+            <Text style={styles.deleteHint}>This action cannot be undone. Delete your account now?</Text>
+            <Pressable style={[styles.deleteButton, deleting && styles.buttonDisabled]} onPress={handleDeleteAccount} disabled={deleting}>
+              {deleting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.deleteButtonText}>Confirm account deletion</Text>}
+            </Pressable>
+            <Pressable style={styles.cancelDelete} onPress={() => setConfirmingDelete(false)} disabled={deleting}>
+              <Text style={styles.cancelDeleteText}>Go back</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable style={styles.deleteButton} onPress={() => { setDeleteError(""); setConfirmingDelete(true); }}>
+            <Text style={styles.deleteButtonText}>Continue to delete account</Text>
+          </Pressable>
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -153,4 +213,13 @@ const styles = StyleSheet.create({
   saveButton: { backgroundColor: "#1D3D47", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28, marginBottom: 40 },
   buttonDisabled: { opacity: 0.6 },
   saveText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  deleteSection: { borderTopWidth: 1, borderTopColor: "#E5E8EB", paddingTop: 20, marginTop: 8, marginBottom: 40 },
+  deleteHeading: { fontSize: 17, color: "#8A2929", fontWeight: "700", marginBottom: 8 },
+  deleteHint: { fontSize: 12, color: "#6B5B52", lineHeight: 18, marginBottom: 8 },
+  deleteError: { color: "#B3261E", fontSize: 13, marginTop: 8 },
+  confirmBox: { backgroundColor: "#FFF6E5", padding: 12, borderRadius: 8, marginTop: 12 },
+  deleteButton: { backgroundColor: "#A52B2B", paddingVertical: 13, borderRadius: 8, alignItems: "center", marginTop: 14 },
+  deleteButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
+  cancelDelete: { alignItems: "center", padding: 12, marginTop: 2 },
+  cancelDeleteText: { color: "#1D3D47", fontSize: 14, fontWeight: "600" },
 });
