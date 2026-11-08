@@ -199,7 +199,6 @@ export default function RequestDetail() {
             />
           </>
         )}
-        <Row label="Repeats" value={request.repeatWeekly ? "Every week" : "One-time"} />
         <Row label="Address" value={request.address} />
         {request.area ? <Row label="Area" value={request.area} /> : null}
         {request.notes ? <Row label="Notes" value={request.notes} /> : null}
@@ -208,7 +207,7 @@ export default function RequestDetail() {
         ) : null}
       </View>
 
-      <RequestLocationMap address={request.address} location={request.location ?? null} />
+      <RequestLocationMap address={request.address} area={request.area} location={request.location ?? null} />
 
       {request.caregiverId && (
         <View style={styles.caregiverCard}>

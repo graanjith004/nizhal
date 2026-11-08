@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -29,7 +28,8 @@ import TimeStepper from "@/components/TimeStepper";
 import StepIndicator from "@/components/StepIndicator";
 import AddressPicker from "@/components/AddressPicker";
 import LocationPicker from "@/components/LocationPicker";
-import type { LatLng } from "react-native-maps";
+
+type LatLng = { latitude: number; longitude: number };
 
 export default function Book() {
   const dispatch = useDispatch();
@@ -52,7 +52,6 @@ export default function Book() {
     setTimeChosen(true);
     setStartTime(next);
   }
-  const [repeatWeekly, setRepeatWeekly] = useState(false);
   const [address, setAddress] = useState("");
   const [area, setArea] = useState("");
   const [location, setLocation] = useState<LatLng | null>(null);
@@ -110,7 +109,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
       durationValue: duration,
       startDate,
       startTime,
-      repeatWeekly: repeatWeekly.toString(),
+      repeatWeekly: "false",
       address: cleanAddress,
       area: cleanArea,
       location: location ? JSON.stringify(location) : "",
@@ -189,14 +188,6 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
 
       <Text style={styles.label}>What time should the caregiver arrive?</Text>
       <TimeStepper value={startTime} onChange={handleTimeChange} />
-
-      <View style={styles.toggleRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.toggleLabel}>Repeat weekly</Text>
-          <Text style={styles.toggleSubtext}>For ongoing care needs — we&apos;ll set this up as a recurring request</Text>
-        </View>
-        <Switch value={repeatWeekly} onValueChange={setRepeatWeekly} />
-      </View>
 
       <Text style={styles.label}>Address</Text>
       <AddressPicker
@@ -299,19 +290,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     backgroundColor: "#FFFFFF",
   },
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#D8DCE1",
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 16,
-    gap: 10,
-  },
-  toggleLabel: { fontSize: 14, color: "#1D3D47", fontWeight: "600" },
-  toggleSubtext: { fontSize: 11, color: "#8A93A0", marginTop: 2 },
   submitButton: {
     backgroundColor: "#1D3D47",
     paddingVertical: 14,

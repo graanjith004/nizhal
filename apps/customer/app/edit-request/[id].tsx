@@ -7,7 +7,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -27,7 +26,7 @@ import DateStepper from "@/components/DateStepper";
 import TimeStepper from "@/components/TimeStepper";
 import AddressPicker from "@/components/AddressPicker";
 import LocationPicker from "@/components/LocationPicker";
-import type { LatLng } from "react-native-maps";
+type LatLng = { latitude: number; longitude: number };
 
 const CARE_TYPES = [
   "Companion Care",
@@ -54,7 +53,7 @@ export default function EditRequest() {
   );
   const [startDate, setStartDate] = useState(request?.startDate ?? todayISO());
   const [startTime, setStartTime] = useState(request?.startTime ?? defaultStartTime());
-  const [repeatWeekly, setRepeatWeekly] = useState(request?.repeatWeekly ?? false);
+  const [repeatWeekly] = useState(request?.repeatWeekly ?? false);
   const [address, setAddress] = useState(request?.address ?? "");
   const [area, setArea] = useState(request?.area ?? "");
   const [location, setLocation] = useState<LatLng | null>(request?.location ?? null);
@@ -171,14 +170,6 @@ export default function EditRequest() {
       <Text style={styles.label}>What time should the caregiver arrive?</Text>
       <TimeStepper value={startTime} onChange={setStartTime} />
 
-      <View style={styles.toggleRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.toggleLabel}>Repeat weekly</Text>
-          <Text style={styles.toggleSubtext}>For ongoing care needs — we&apos;ll set this up as a recurring request</Text>
-        </View>
-        <Switch value={repeatWeekly} onValueChange={setRepeatWeekly} />
-      </View>
-
       <Text style={styles.label}>Address</Text>
       <AddressPicker
         addresses={savedAddresses}
@@ -280,19 +271,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     backgroundColor: "#FFFFFF",
   },
-  toggleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#D8DCE1",
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 16,
-    gap: 10,
-  },
-  toggleLabel: { fontSize: 14, color: "#1D3D47", fontWeight: "600" },
-  toggleSubtext: { fontSize: 11, color: "#8A93A0", marginTop: 2 },
   saveButton: {
     backgroundColor: "#1D3D47",
     paddingVertical: 14,

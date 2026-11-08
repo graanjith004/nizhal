@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Location from "expo-location";
-import type { LatLng } from "react-native-maps";
+type LatLng = { latitude: number; longitude: number };
 
 type Props = {
   value: LatLng | null;

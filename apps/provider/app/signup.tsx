@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Text, TextInput, StyleSheet, Pressable, Alert, Keyboard, ScrollView, Platform } from "react-native";
+import { Text, TextInput, StyleSheet, Pressable, Alert, Keyboard, ScrollView } from "react-native";
 import { router } from "expo-router";
-import * as Notifications from "expo-notifications";
-import Constants from "expo-constants";
 import { useDispatch } from "react-redux";
 import { setCaregiver, setCaregiverProfile } from "@/store/caregiverSlice";
 import {
@@ -17,9 +15,9 @@ import {
   signInWithEmail,
   signOutUser,
   authErrorMessage,
-  savePushToken,
   type Caregiver,
 } from "@care-connect/shared";
+import { registerPushToken } from "@/lib/pushRegistration";
 
 const CARE_TYPES = Object.keys(CARE_TYPE_DESCRIPTIONS);
 
@@ -91,7 +89,6 @@ export default function SignUp() {
       if (mode === "signup") {
         id = await signUpWithEmail(email, password);
         await saveCaregiverToFirestore(id, { name: cleanName, phone: trimmedPhone, careTypesOffered });
-        await registerPushToken();
       } else {
         id = await signInWithEmail(email, password);
       }
@@ -103,6 +100,7 @@ export default function SignUp() {
         Alert.alert("No caregiver account", "This email isn't registered as a caregiver. Please sign up.");
         return;
       }
+      void registerPushToken(id);
       loadProfile(profile);
       // Step 2 of 2: photo, 1-minute video and government ID are mandatory
       // for every new caregiver. A returning caregiver who already uploaded
@@ -196,30 +194,6 @@ export default function SignUp() {
       </Pressable>
     </ScrollView>
   );
-}
-
-async function registerPushToken() {
-  try {
-    if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("default", {
-        name: "Default",
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    const { status } = existingStatus === "granted"
-      ? { status: existingStatus }
-      : await Notifications.requestPermissionsAsync();
-    if (status !== "granted") return;
-
-    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) throw new Error("EAS project ID is missing from app configuration.");
-    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-    await savePushToken("caregiver", token);
-  } catch (error) {
-    // Push setup is optional and must not interrupt a successful signup.
-    console.warn("Could not register caregiver push notifications:", error);
-  }
 }
 
 const styles = StyleSheet.create({

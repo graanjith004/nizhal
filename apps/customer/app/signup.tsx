@@ -3,9 +3,6 @@ import { View, Text, TextInput, StyleSheet, Pressable, Alert, Keyboard } from "r
 import { router } from "expo-router";
 import { setUser } from "@/store/userSlice";
 import { useDispatch } from "react-redux";
-import { Platform } from "react-native";
-import * as Notifications from "expo-notifications";
-import Constants from "expo-constants";
 import {
   sanitizeFreeText,
   FIELD_LIMITS,
@@ -15,8 +12,8 @@ import {
   authErrorMessage,
   saveUserProfile,
   getUserProfile,
-  savePushToken,
 } from "@care-connect/shared";
+import { registerPushToken } from "@/lib/pushRegistration";
 
 type Mode = "signup" | "signin";
 
@@ -51,7 +48,7 @@ export default function SignUp() {
         const id = await signUpWithEmail(email, password);
         await saveUserProfile(id, { name: cleanName, phone: trimmedPhone });
         dispatch(setUser({ id, name: cleanName, phone: trimmedPhone }));
-        await registerPushToken();
+        void registerPushToken(id);
       } else {
         const id = await signInWithEmail(email, password);
         const profile = await getUserProfile(id);
@@ -63,6 +60,7 @@ export default function SignUp() {
           return;
         }
         dispatch(setUser({ id, name: profile.name, phone: profile.phone }));
+        void registerPushToken(id);
       }
       router.replace("/home");
     } catch (err) {
@@ -121,30 +119,6 @@ export default function SignUp() {
       </Pressable>
     </View>
   );
-}
-
-async function registerPushToken() {
-  try {
-    if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync("default", {
-        name: "Default",
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    const { status } = existingStatus === "granted"
-      ? { status: existingStatus }
-      : await Notifications.requestPermissionsAsync();
-    if (status !== "granted") return;
-
-    const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
-    if (!projectId) throw new Error("EAS project ID is missing from app configuration.");
-    const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-    await savePushToken("customer", token);
-  } catch (error) {
-    // Push setup is optional and must not interrupt a successful signup.
-    console.warn("Could not register customer push notifications:", error);
-  }
 }
 
 const styles = StyleSheet.create({

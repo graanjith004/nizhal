@@ -196,7 +196,6 @@ export default function Home() {
                   {!!(item.startDate && item.startTime) && (
                     <Text style={styles.cardSchedule}>
                       {formatDateDisplay(item.startDate)} {formatTimeDisplay(item.startTime)}
-                      {item.repeatWeekly ? "  •  repeats weekly" : ""}
                     </Text>
                   )}
                   <Text style={styles.badge}>{STATUS_LABELS[item.status]}</Text>

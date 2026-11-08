@@ -33,5 +33,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     ...config.extra,
     appEnv: IS_PRODUCTION ? "production" : "test",
+    // Lets the app fall back to "address + Open in Google Maps" instead of a
+    // blank map when a build was made without the key (never the key itself).
+    mapsKeyConfigured: Boolean(GOOGLE_MAPS_API_KEY),
   },
 });

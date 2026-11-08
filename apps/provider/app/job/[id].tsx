@@ -209,7 +209,6 @@ export default function JobDetail() {
         {extraHours > 0 && (
           <Row label="Added time" value={`+${extraHours} hour${extraHours > 1 ? "s" : ""} (customer extended)`} />
         )}
-        <Row label="Repeats" value={job.repeatWeekly ? "Every week" : "One-time"} />
         {isMine ? <Row label="Address" value={job.address} /> : job.area ? <Row label="Area" value={job.area} /> : null}
         {km !== null && <Row label="Distance" value={km < 1 ? "< 1 km" : `${km.toFixed(1)} km`} />}
         <Row label="You'll earn" value={`₹${earnings.toLocaleString("en-IN")}`} />
@@ -232,7 +231,7 @@ export default function JobDetail() {
         </View>
       )}
 
-      {showMap && <JobLocationMap address={job.address} location={job.location ?? null} />}
+      {showMap && <JobLocationMap address={job.address} area={job.area} location={job.location ?? null} />}
 
       {showMap && (
         <View style={styles.navButtons}>

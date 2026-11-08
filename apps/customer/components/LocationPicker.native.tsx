@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Location from "expo-location";
 import MapView, { Marker, type LatLng } from "react-native-maps";
+import { mapsAvailable } from "@/lib/mapsAvailable";
 
 type Props = {
   value: LatLng | null;
@@ -43,7 +44,8 @@ export default function LocationPicker({ value, onChange }: Props) {
         )}
       </Pressable>
       {permissionDenied && <Text style={styles.warning}>Location permission was denied — you can still book with just the typed address below, or enable location in your phone&apos;s settings and try again.</Text>}
-      {value && <>
+      {!mapsAvailable() && <Text style={styles.hint}>Map preview isn&apos;t available in this version. Type the full address with a landmark; the caregiver will use it to find you.</Text>}
+      {mapsAvailable() && value && <>
         <MapView
           style={styles.map}
           region={{ latitude: region.latitude, longitude: region.longitude, latitudeDelta: 0.01, longitudeDelta: 0.01 }}

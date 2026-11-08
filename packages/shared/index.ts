@@ -9,5 +9,6 @@ export * from "./accountDeletion";
 export * from "./accountDeletionPolicy";
 export * from "./notifications";
 export * from "./uploadLimits";
+export * from "./theme";
 export { db } from "./firebaseConfig";
 export { APP_ENV } from "./firebaseEnv";

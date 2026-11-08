@@ -4,6 +4,7 @@ import { Link, router } from "expo-router";
 import { useDispatch } from "react-redux";
 import { setUser } from "@/store/userSlice";
 import { waitForAuthReady, getUserProfile } from "@care-connect/shared";
+import { registerPushToken } from "@/lib/pushRegistration";
 
 export default function Welcome() {
   const dispatch = useDispatch();
@@ -19,6 +20,7 @@ export default function Welcome() {
         const user = await waitForAuthReady();
         const profile = user ? await getUserProfile(user.uid) : null;
         if (!cancelled && profile) {
+          if (user) void registerPushToken(user.uid);
           dispatch(setUser({ id: profile.id, name: profile.name, phone: profile.phone }));
           router.replace("/home");
           return;

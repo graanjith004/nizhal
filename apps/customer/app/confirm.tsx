@@ -109,7 +109,6 @@ export default function Confirm() {
             value={`${formatDateDisplay(endDate)} at ${formatTimeDisplay(endTime)}`}
           />
         ) : null}
-        <Row label="Repeats" value={repeatWeekly === "true" ? "Every week" : "One-time"} />
         <Row label="Address" value={address as string} />
         <Row label="Area (shown to caregivers)" value={area as string} />
         <Row label="Pinned location" value={parsedLocation ? "Yes, a map pin was added" : "Not added"} />

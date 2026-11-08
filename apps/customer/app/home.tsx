@@ -67,7 +67,6 @@ const requests = useMemo(
       {hasSchedule && (
         <Text style={styles.cardSchedule}>
           {formatDateDisplay(item.startDate)} {formatTimeDisplay(item.startTime)} → {formatDateDisplay(endDate)}
-          {item.repeatWeekly ? "  •  repeats weekly" : ""}
         </Text>
       )}
       <Text style={styles.badge}>{STATUS_LABELS[item.status]}</Text>
