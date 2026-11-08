@@ -522,14 +522,18 @@ async function readLocalFileBytes(fileUri: string): Promise<Uint8Array> {
   const errors: string[] = [];
   const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+  // `bytes()` / `base64()` exist at runtime on SDK 57's File but are missing
+  // from the shipped type definitions, hence the narrow local type.
+  type FileReader57 = { bytes(): Promise<Uint8Array>; base64(): Promise<string> };
+
   try {
-    return await new File(fileUri).bytes();
+    return await (new File(fileUri) as unknown as FileReader57).bytes();
   } catch (e) {
     errors.push(`bytes: ${msg(e)}`);
   }
 
   try {
-    const binary = atob(await new File(fileUri).base64());
+    const binary = atob(await (new File(fileUri) as unknown as FileReader57).base64());
     const out = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
     return out;
