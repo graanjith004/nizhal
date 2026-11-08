@@ -108,14 +108,59 @@ export function calculateEstimate(careType: string, durationType: string, durati
   };
 }
 
-// What the platform pays the caregiver out of what the customer paid.
-// 0.8 is a placeholder split (80% to caregiver, 20% platform commission)
-// -- the real number is a business decision not yet made (see roadmap
-// Phase 5, Payments), but the app needs *some* number to show caregivers
-// what they'll earn rather than showing them the customer's price, which
-// would be actively misleading.
-export const CAREGIVER_EARNINGS_RATE = 0.8;
+// What the caregiver keeps of the customer's price. During early access
+// CareConnect charges no commission or platform fee (see docs/launch/terms.md),
+// so this is 1. If a fee is introduced, change this AND the terms, and give
+// users the 30 days' in-app notice the terms promise.
+export const CAREGIVER_EARNINGS_RATE = 1;
 
 export function calculateCaregiverEarnings(estimatedCustomerCost: number): number {
   return Math.round(estimatedCustomerCost * CAREGIVER_EARNINGS_RATE);
+}
+
+// ---- Price breakdown shown on the customer confirm screen ----
+
+export type PriceLine = { label: string; amount: number; kind: "charge" | "discount" };
+
+const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
+// Singular/plural for a duration unit, e.g. ("Days", 1) -> "1 day".
+export function formatDuration(durationType: string, durationValue: string | number): string {
+  const n = Number(durationValue) || 0;
+  const unit = (durationType || "").toLowerCase().replace(/s$/, "");
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+
+// The lines shown on the confirm screen so the customer sees exactly how the
+// estimate is built (rate x duration, discount, total). Mirrors
+// calculateEstimate() in pricing.ts; the total is its estimatedCustomerCost.
+export function priceBreakdown(careType: string, durationType: string, durationValue: string) {
+  const estimate = calculateEstimate(careType, durationType, durationValue);
+  const lines: PriceLine[] = [];
+
+  if (durationType === "Hours") {
+    const hours = Number(durationValue) || 0;
+    lines.push({ label: `Up to ${HOURS_PACKAGE.hours} hours (package)`, amount: HOURS_PACKAGE.price, kind: "charge" });
+    const extra = Math.max(0, hours - HOURS_PACKAGE.hours);
+    if (extra > 0) {
+      lines.push({
+        label: `${formatDuration("Hours", extra)} extra × ${rupees(EXTRA_HOUR_RATE)}`,
+        amount: Math.round(extra * EXTRA_HOUR_RATE),
+        kind: "charge",
+      });
+    }
+  } else {
+    const rate = HOURLY_RATES[careType] ?? 0;
+    const config = DURATION_CONFIG[durationType] ?? DURATION_CONFIG.Hours;
+    lines.push({
+      label: `${rupees(rate)}/hour × ${config.hoursPerUnit} h × ${formatDuration(durationType, durationValue)}`,
+      amount: estimate.fullPrice,
+      kind: "charge",
+    });
+    if (estimate.savings > 0) {
+      lines.push({ label: `Longer-booking discount (${estimate.discountPercent}%)`, amount: estimate.savings, kind: "discount" });
+    }
+  }
+
+  return { lines, total: estimate.estimatedCustomerCost };
 }

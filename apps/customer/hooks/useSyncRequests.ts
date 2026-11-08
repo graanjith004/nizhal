@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
-import { setRequestsFromFirestore } from "@/store/requestSlice";
+import { setRequestsFromFirestore, setSyncStatus } from "@/store/requestSlice";
 import { subscribeToRequests } from "@care-connect/shared";
 
 // Keeps the customer's Redux requests in sync with Firestore in real time.
@@ -16,16 +16,27 @@ import { subscribeToRequests } from "@care-connect/shared";
 export function useSyncRequests() {
   const dispatch = useDispatch();
   const userId = useSelector((state: RootState) => state.user.id);
+  const syncAttempt = useSelector((state: RootState) => state.requests.syncAttempt);
 
   useEffect(() => {
-    if (!userId) return; // signed out — nothing to listen to
+    if (!userId) {
+      dispatch(setSyncStatus("idle"));
+      return; // signed out — nothing to listen to
+    }
 
+    dispatch(setSyncStatus("loading"));
     const unsubscribe = subscribeToRequests(
       userId,
-      (requests) => dispatch(setRequestsFromFirestore({ ownerId: userId, requests })),
-      (error) => console.log("useSyncRequests: listener error", error),
+      (requests) => {
+        dispatch(setRequestsFromFirestore({ ownerId: userId, requests }));
+        dispatch(setSyncStatus("ready"));
+      },
+      (error) => {
+        console.log("useSyncRequests: listener error", error);
+        dispatch(setSyncStatus("error"));
+      },
     );
 
     return () => unsubscribe();
-  }, [userId, dispatch]);
+  }, [userId, syncAttempt, dispatch]);
 }

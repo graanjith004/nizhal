@@ -1,9 +1,10 @@
 import { addRequest } from "@/store/requestSlice";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import { saveRequestToFirestore, newRequestId, sanitizeFreeText, isValidDurationValue, FIELD_LIMITS } from "@care-connect/shared";
+import { saveRequestToFirestore, newRequestId, sanitizeFreeText, isValidDurationValue, FIELD_LIMITS, priceBreakdown, formatDuration, colors, spacing, radius } from "@care-connect/shared";
+import Button, { fireHaptic } from "@/components/ui/Button";
 import { RootState } from "@/store";
 import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
 import StepIndicator from "@/components/StepIndicator";
@@ -37,7 +38,13 @@ export default function Confirm() {
      ? computeEndDateTime(startDate as string, startTime as string, durationType as string, durationValue as string)
      : { endDate: "", endTime: "" };
 
-   function handleConfirm() {
+  const [saveError, setSaveError] = useState("");
+  // The same id is reused on retry, so a retry after a timeout can't create
+  // a duplicate booking.
+  const [requestId] = useState(() => newRequestId());
+  const breakdown = priceBreakdown(careType as string, durationType as string, durationValue as string);
+
+  async function handleConfirm() {
     if (submitting) return;
 
     // This is the actual write boundary (Redux + Firestore), so it
@@ -52,9 +59,9 @@ export default function Confirm() {
     }
 
     setSubmitting(true);
-    const id = newRequestId();
+    setSaveError("");
     const requestData = {
-        ownerId: userId,
+      ownerId: userId,
       careType: careType as string,
       durationType: durationType as string,
       durationValue: durationValue as string,
@@ -69,14 +76,26 @@ export default function Confirm() {
       notes: sanitizeFreeText((notes as string) || "", FIELD_LIMITS.notes),
       estimatedCustomerCost: Number(estimatedCustomerCost) || 0,
     };
-    dispatch(
-      addRequest({ id, ...requestData })
-    );
 
-    
-       saveRequestToFirestore(id, requestData).catch((err) =>
-      console.log("Firestore save failed:", err)
-    );
+    // Wait for Firestore before saying "sent": previously a failed save was
+    // only logged, so the customer saw success for a booking nobody received.
+    try {
+      // Firestore never rejects while offline (the write just waits), so give
+      // up after 15 s and let the customer retry with the same id.
+      await Promise.race([
+        saveRequestToFirestore(requestId, requestData),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 15000)),
+      ]);
+    } catch (err) {
+      console.log("Firestore save failed:", err);
+      fireHaptic("warning");
+      setSaveError("We couldn't send your request. Check your internet connection and try again. Nothing was booked yet.");
+      setSubmitting(false);
+      return;
+    }
+
+    dispatch(addRequest({ id: requestId, ...requestData }));
+    fireHaptic("success");
     setShowToast(true);
     setTimeout(() => {
       router.push("/home");
@@ -86,7 +105,7 @@ export default function Confirm() {
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={{ padding: 24 }}
+      contentContainerStyle={{ padding: 24, paddingBottom: 120 }}
     >
       <Text style={styles.heading}>Confirm your request</Text>
       <StepIndicator step={2} total={2} label="Review & confirm" />
@@ -95,7 +114,7 @@ export default function Confirm() {
         <Row label="Care type" value={careType as string} />
         <Row
           label="Duration"
-          value={`${durationValue} ${(durationType as string)?.toLowerCase()}`}
+          value={formatDuration(durationType as string, durationValue as string)}
         />
         {startDate ? (
           <Row
@@ -113,16 +132,37 @@ export default function Confirm() {
         <Row label="Area (shown to caregivers)" value={area as string} />
         <Row label="Pinned location" value={parsedLocation ? "Yes, a map pin was added" : "Not added"} />
         {notes ? <Row label="Notes" value={notes as string} /> : null}
-      <Row label="Estimated cost" value={`₹${Number(estimatedCustomerCost).toLocaleString("en-IN")}`} />
       </View>
 
-     <Pressable
-        style={[styles.confirmButton, submitting && { opacity: 0.5 }]}
+      <View style={styles.priceCard} accessible accessibilityLabel={`Estimated total ${rupee(Number(estimatedCustomerCost) || breakdown.total)}`}>
+        <Text style={styles.priceHeading}>Price estimate</Text>
+        {breakdown.lines.map((line) => (
+          <View key={line.label} style={styles.priceRow}>
+            <Text style={styles.priceLabel}>{line.label}</Text>
+            <Text style={[styles.priceAmount, line.kind === "discount" && styles.discount]}>
+              {line.kind === "discount" ? "−" : ""}{rupee(line.amount)}
+            </Text>
+          </View>
+        ))}
+        <View style={[styles.priceRow, styles.totalRow]}>
+          <Text style={styles.totalLabel}>Estimated total</Text>
+          <Text style={styles.totalAmount}>{rupee(Number(estimatedCustomerCost) || breakdown.total)}</Text>
+        </View>
+        <Text style={styles.payNote}>
+          Pay your caregiver directly by cash or UPI after care. CareConnect does not collect any payment.
+        </Text>
+      </View>
+
+      {saveError ? <Text accessibilityRole="alert" style={styles.saveError}>{saveError}</Text> : null}
+      <Button
+        label={saveError ? "Try again" : "Confirm request"}
         onPress={handleConfirm}
-        disabled={submitting}
-      >
-        <Text style={styles.confirmText}>Confirm Request</Text>
-      </Pressable>
+        loading={submitting}
+        disabled={showToast}
+        haptic={false}
+        style={styles.confirmButton}
+      />
+      <Button label="Edit booking" variant="text" onPress={() => router.back()} disabled={submitting || showToast} />
       {showToast && (
         <View style={styles.toast}>
           <Text style={styles.toastText}>Request sent</Text>
@@ -135,6 +175,8 @@ export default function Confirm() {
   );
 }
 
+const rupee = (n: number) => `₹${n.toLocaleString("en-IN")}`;
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -146,11 +188,11 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F5F2" },
+  container: { flex: 1, backgroundColor: "#FAF7F1" },
   heading: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#1D3D47",
+    color: "#203333",
     marginBottom: 20,
   },
   card: {
@@ -158,29 +200,32 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E5E8EB",
+    borderColor: "#D9E2DE",
   },
   row: { marginBottom: 14 },
-  rowLabel: { fontSize: 12, color: "#8A93A0", marginBottom: 3 },
-  rowValue: { fontSize: 15, color: "#1D3D47" },
-  confirmButton: {
-    backgroundColor: "#1D3D47",
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: "center",
-    marginTop: 28,
-    marginBottom: 40,
-  },
-  confirmText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  rowLabel: { fontSize: 13, color: "#526463", marginBottom: 3 },
+  rowValue: { fontSize: 15, color: "#203333" },
+  confirmButton: { marginTop: spacing.xl },
+  priceCard: { backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, marginTop: spacing.lg },
+  priceHeading: { fontSize: 17, fontWeight: "700", color: colors.text, marginBottom: spacing.md },
+  priceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: spacing.sm, gap: spacing.md },
+  priceLabel: { flex: 1, fontSize: 15, color: colors.textSecondary },
+  priceAmount: { fontSize: 15, color: colors.text, fontWeight: "600" },
+  discount: { color: colors.success },
+  totalRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, marginTop: spacing.xs },
+  totalLabel: { fontSize: 17, fontWeight: "700", color: colors.text },
+  totalAmount: { fontSize: 20, fontWeight: "700", color: colors.primary },
+  payNote: { fontSize: 14, lineHeight: 20, color: colors.text, backgroundColor: colors.primarySoft, borderRadius: radius.sm, padding: spacing.md, marginTop: spacing.md },
+  saveError: { color: colors.error, backgroundColor: colors.errorSoft, borderRadius: radius.sm, padding: spacing.md, marginTop: spacing.lg, fontSize: 15 },
   toast: {
     position: "absolute",
     bottom: 30,
     left: 24,
     right: 24,
-    backgroundColor: "#1D3D47",
+    backgroundColor: "#126B68",
     borderRadius: 10,
     padding: 14,
   },
   toastText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
-  toastSubtext: { color: "#D8DCE1", fontSize: 12, marginTop: 3 },
+  toastSubtext: { color: "#D9E2DE", fontSize: 13, marginTop: 3 },
 });

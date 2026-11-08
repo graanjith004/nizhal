@@ -11,13 +11,18 @@ import {
   subscribeToCaregiverReviews,
   type Rating,
   type CareRequestStatus,
+  timelineSteps,
+  formatDuration,
+  colors,
+  spacing,
 } from "@care-connect/shared";
 import { RootState } from "@/store";
 import { cancelRequest, deleteRequest } from "@/store/requestSlice";
 import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { fireHaptic } from "@/components/ui/Button";
 import { useDispatch, useSelector } from "react-redux";
 import RequestLocationMap from "@/components/RequestLocationMap";
 
@@ -129,6 +134,7 @@ export default function RequestDetail() {
         stars,
         comment,
       });
+      fireHaptic("success");
       Alert.alert("Thanks for your feedback", "Your rating has been saved.");
     } catch (err) {
       Alert.alert("Couldn't submit rating", err instanceof Error ? err.message : "Please try again.");
@@ -174,15 +180,54 @@ export default function RequestDetail() {
     ? computeEndDateTime(request.startDate, request.startTime, request.durationType, request.durationValue, extraHours)
     : { endDate: "", endTime: "" };
 
+  const steps = timelineSteps(request.status);
+
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.heading}>{request.careType}</Text>
-      <Text style={styles.status}>{STATUS_LABELS[request.status]}</Text>
+      <Text style={styles.status} accessibilityLiveRegion="polite">{STATUS_LABELS[request.status]}</Text>
+
+      {steps ? (
+        <View style={styles.timeline} accessibilityLabel={`Booking progress: ${STATUS_LABELS[request.status]}`}>
+          {steps.map((step, index) => (
+            <View key={step.label} style={styles.stepRow}>
+              <View style={styles.stepRail}>
+                <View
+                  style={[
+                    styles.stepDot,
+                    step.state === "done" && styles.stepDotDone,
+                    step.state === "current" && styles.stepDotCurrent,
+                  ]}
+                >
+                  <Text style={styles.stepDotText}>{step.state === "done" ? "✓" : step.state === "current" ? "●" : ""}</Text>
+                </View>
+                {index < steps.length - 1 ? (
+                  <View style={[styles.stepLine, step.state === "done" && styles.stepLineDone]} />
+                ) : null}
+              </View>
+              <View style={styles.stepBody}>
+                <Text style={[styles.stepLabel, step.state === "upcoming" && styles.stepLabelUpcoming]}>
+                  {step.label}
+                  {step.state === "current" ? "  (now)" : ""}
+                </Text>
+                {step.state === "current" ? <Text style={styles.stepHint}>{step.hint}</Text> : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.cancelledBox}>
+          <Text style={styles.cancelledText}>This booking was cancelled.</Text>
+        </View>
+      )}
+      {request.status === "pending" ? (
+        <Text style={styles.callHint}>You can call your caregiver after they accept. We&apos;ll show their name and phone here.</Text>
+      ) : null}
 
       <View style={styles.card}>
         <Row
           label="Duration"
-          value={`${request.durationValue} ${request.durationType.toLowerCase()}`}
+          value={formatDuration(request.durationType, request.durationValue)}
         />
         {extraHours > 0 && (
           <Row label="Added time" value={`+${extraHours} hour${extraHours > 1 ? "s" : ""}`} />
@@ -219,7 +264,7 @@ export default function RequestDetail() {
               : `★ ${caregiverRatingAverage.toFixed(1)} average rating`}
           </Text>
           {request.caregiverPhone ? (
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={styles.callButton}
               onPress={() => Linking.openURL(`tel:${request.caregiverPhone}`)}
             >
@@ -240,7 +285,7 @@ export default function RequestDetail() {
             <>
               <View style={styles.starsRow}>
                 {[1, 2, 3, 4, 5].map((value) => (
-                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} stars`} onPress={() => setStars(value)}>
+                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} star${value > 1 ? "s" : ""}`} accessibilityState={{ selected: value === stars }} style={styles.starButton} onPress={() => setStars(value)}>
                     <Text style={styles.star}>{value <= stars ? "★" : "☆"}</Text>
                   </Pressable>
                 ))}
@@ -253,7 +298,7 @@ export default function RequestDetail() {
                 maxLength={300}
                 multiline
               />
-              <Pressable style={[styles.submitRatingButton, ratingSaving && styles.disabledButton]} onPress={handleSubmitRating} disabled={ratingSaving}>
+              <Pressable accessibilityRole="button" style={[styles.submitRatingButton, ratingSaving && styles.disabledButton]} onPress={handleSubmitRating} disabled={ratingSaving}>
                 <Text style={styles.submitRatingText}>{ratingSaving ? "Submitting..." : "Submit rating"}</Text>
               </Pressable>
             </>
@@ -266,7 +311,7 @@ export default function RequestDetail() {
           href={{ pathname: "/edit-request/[id]", params: { id: request.id } }}
           asChild
         >
-          <Pressable style={styles.editButton}>
+          <Pressable accessibilityRole="button" style={styles.editButton}>
             <Text style={styles.editText}>Edit Request</Text>
           </Pressable>
         </Link>
@@ -279,7 +324,7 @@ export default function RequestDetail() {
           </Text>
           <View style={styles.extendChips}>
             {[1, 2, 3, 4].map((hours) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={hours}
                 style={[styles.extendChip, extendHours === hours && styles.extendChipActive]}
                 onPress={() => setExtendHours(hours)}
@@ -290,7 +335,7 @@ export default function RequestDetail() {
               </Pressable>
             ))}
           </View>
-          <Pressable style={[styles.extendButton, extending && styles.extendButtonDisabled]} onPress={handleExtend} disabled={extending}>
+          <Pressable accessibilityRole="button" style={[styles.extendButton, extending && styles.extendButtonDisabled]} onPress={handleExtend} disabled={extending}>
             <Text style={styles.extendButtonText}>
               {extending ? "Adding..." : `Add ${extendHours} hour${extendHours > 1 ? "s" : ""} (+₹${calculateExtensionCost(extendHours)})`}
             </Text>
@@ -298,12 +343,12 @@ export default function RequestDetail() {
         </View>
       )}
       {canCancel && (
-        <Pressable style={styles.cancelButton} onPress={handleCancel}>
+        <Pressable accessibilityRole="button" style={styles.cancelButton} onPress={handleCancel}>
           <Text style={styles.cancelText}>Cancel Request</Text>
         </Pressable>
       )}
       {canDelete && (
-        <Pressable style={styles.deleteButton} onPress={handleDelete}>
+        <Pressable accessibilityRole="button" style={styles.deleteButton} onPress={handleDelete}>
           <Text style={styles.deleteText}>Delete Request</Text>
         </Pressable>
       )}
@@ -311,7 +356,7 @@ export default function RequestDetail() {
         label="Estimated cost"
         value={`₹${(request.estimatedCustomerCost ?? 0).toLocaleString("en-IN")}`}
       />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -325,11 +370,29 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, backgroundColor: "#F7F5F2" },
-  heading: { fontSize: 22, fontWeight: "700", color: "#1D3D47" },
+  container: { flex: 1, backgroundColor: "#FAF7F1" },
+  content: { padding: 24, paddingBottom: 48 },
+  timeline: { backgroundColor: colors.surface, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: spacing.lg, marginBottom: spacing.lg },
+  stepRow: { flexDirection: "row", minHeight: 44 },
+  stepRail: { width: 28, alignItems: "center" },
+  stepDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  stepDotDone: { backgroundColor: colors.success, borderColor: colors.success },
+  stepDotCurrent: { backgroundColor: colors.primary, borderColor: colors.primary },
+  stepDotText: { color: colors.onPrimary, fontSize: 13, fontWeight: "700", lineHeight: 16 },
+  stepLine: { flex: 1, width: 2, backgroundColor: colors.border, marginVertical: 2 },
+  stepLineDone: { backgroundColor: colors.success },
+  stepBody: { flex: 1, paddingLeft: spacing.md, paddingBottom: spacing.md },
+  stepLabel: { fontSize: 16, fontWeight: "600", color: colors.text },
+  stepLabelUpcoming: { color: colors.textSecondary, fontWeight: "400" },
+  stepHint: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
+  cancelledBox: { backgroundColor: colors.errorSoft, borderRadius: 12, padding: spacing.lg, marginBottom: spacing.lg },
+  cancelledText: { color: colors.error, fontSize: 16, fontWeight: "600" },
+  callHint: { fontSize: 14, color: colors.textSecondary, marginBottom: spacing.lg },
+  starButton: { minWidth: 48, minHeight: 48, alignItems: "center", justifyContent: "center" },
+  heading: { fontSize: 22, fontWeight: "700", color: "#203333" },
   status: {
-    fontSize: 12,
-    color: "#B8860B",
+    fontSize: 13,
+    color: "#9A5B00",
     fontWeight: "600",
     marginBottom: 20,
     marginTop: 4,
@@ -339,7 +402,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#E5E8EB",
+    borderColor: "#D9E2DE",
   },
   caregiverCard: {
     backgroundColor: "#FFFFFF",
@@ -347,55 +410,55 @@ const styles = StyleSheet.create({
     padding: 16,
     marginTop: 16,
     borderWidth: 1,
-    borderColor: "#E5E8EB",
+    borderColor: "#D9E2DE",
   },
-  caregiverLabel: { fontSize: 12, color: "#8A93A0" },
-  caregiverName: { fontSize: 16, fontWeight: "700", color: "#1D3D47", marginTop: 4, marginBottom: 10 },
-  ratingCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 16, marginTop: 16, borderWidth: 1, borderColor: "#E5E8EB" },
-  ratingSummary: { fontSize: 13, color: "#5A6672", marginTop: 6 },
+  caregiverLabel: { fontSize: 13, color: "#526463" },
+  caregiverName: { fontSize: 16, fontWeight: "700", color: "#203333", marginTop: 4, marginBottom: 10 },
+  ratingCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 16, marginTop: 16, borderWidth: 1, borderColor: "#D9E2DE" },
+  ratingSummary: { fontSize: 13, color: "#526463", marginTop: 6 },
   starsRow: { flexDirection: "row", gap: 8, marginVertical: 10 },
-  star: { fontSize: 30, color: "#B8860B" },
-  commentInput: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, padding: 10, minHeight: 64, backgroundColor: "#FFFFFF", textAlignVertical: "top" },
-  submitRatingButton: { backgroundColor: "#1D3D47", paddingVertical: 12, borderRadius: 8, alignItems: "center", marginTop: 12 },
+  star: { fontSize: 30, color: "#9A5B00" },
+  commentInput: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 8, padding: 10, minHeight: 64, backgroundColor: "#FFFFFF", textAlignVertical: "top" },
+  submitRatingButton: { backgroundColor: "#126B68", paddingVertical: 12, borderRadius: 8, alignItems: "center", marginTop: 12 },
   submitRatingText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   disabledButton: { opacity: 0.6 },
-  caregiverSubtext: { fontSize: 12, color: "#8A93A0" },
-  callButton: { backgroundColor: "#2E7D32", paddingVertical: 10, borderRadius: 8, alignItems: "center" },
+  caregiverSubtext: { fontSize: 13, color: "#526463" },
+  callButton: { backgroundColor: "#237A57", paddingVertical: 10, borderRadius: 8, alignItems: "center" },
   callButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   row: { marginBottom: 14 },
-  rowLabel: { fontSize: 12, color: "#8A93A0", marginBottom: 3 },
-  rowValue: { fontSize: 15, color: "#1D3D47" },
+  rowLabel: { fontSize: 13, color: "#526463", marginBottom: 3 },
+  rowValue: { fontSize: 15, color: "#203333" },
   cancelButton: {
     borderWidth: 1,
-    borderColor: "#C0392B",
+    borderColor: "#B3261E",
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: "center",
     marginTop: 28,
   },
   editButton: {
-    backgroundColor: "#1D3D47",
+    backgroundColor: "#126B68",
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: "center",
     marginTop: 28,
   },
   editText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
-  cancelText: { color: "#C0392B", fontSize: 15, fontWeight: "600" },
-  deleteText: { color: "#dcdbdb", fontSize: 15, fontWeight: "600" },
-  extendCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 16, marginTop: 24, borderWidth: 1, borderColor: "#E5E8EB" },
-  extendTitle: { fontSize: 15, fontWeight: "700", color: "#1D3D47" },
-  extendHint: { fontSize: 12, color: "#8A93A0", marginTop: 4 },
+  cancelText: { color: "#B3261E", fontSize: 15, fontWeight: "600" },
+  deleteText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+  extendCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 16, marginTop: 24, borderWidth: 1, borderColor: "#D9E2DE" },
+  extendTitle: { fontSize: 15, fontWeight: "700", color: "#203333" },
+  extendHint: { fontSize: 13, color: "#526463", marginTop: 4 },
   extendChips: { flexDirection: "row", gap: 8, marginTop: 12 },
-  extendChip: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
-  extendChipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
-  extendChipText: { fontSize: 13, color: "#5A6672" },
+  extendChip: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
+  extendChipActive: { backgroundColor: "#126B68", borderColor: "#203333" },
+  extendChipText: { fontSize: 13, color: "#526463" },
   extendChipTextActive: { color: "#FFFFFF", fontWeight: "600" },
-  extendButton: { backgroundColor: "#2E7D32", paddingVertical: 12, borderRadius: 8, alignItems: "center", marginTop: 14 },
+  extendButton: { backgroundColor: "#237A57", paddingVertical: 12, borderRadius: 8, alignItems: "center", marginTop: 14 },
   extendButtonDisabled: { opacity: 0.6 },
   extendButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   deleteButton: {
-    backgroundColor: "#C0392B",
+    backgroundColor: "#B3261E",
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: "center",

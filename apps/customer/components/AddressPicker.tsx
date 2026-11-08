@@ -33,7 +33,7 @@ export default function AddressPicker({ addresses, value, onSelect, onSave }: Pr
       {addresses.length > 0 && (
         <View style={styles.chipRow}>
           {addresses.map((a) => (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={a.id}
               style={[styles.chip, value === a.address && styles.chipActive]}
               onPress={() => onSelect(a.address)}
@@ -54,10 +54,10 @@ export default function AddressPicker({ addresses, value, onSelect, onSave }: Pr
             value={label}
             onChangeText={setLabel}
           />
-          <Pressable style={styles.saveButton} onPress={handleSaveConfirm}>
+          <Pressable accessibilityRole="button" style={styles.saveButton} onPress={handleSaveConfirm}>
             <Text style={styles.saveButtonText}>Save</Text>
           </Pressable>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.cancelButton}
             onPress={() => {
               setShowSaveInput(false);
@@ -70,7 +70,7 @@ export default function AddressPicker({ addresses, value, onSelect, onSave }: Pr
       ) : (
         value.trim().length > 0 &&
         !alreadySaved && (
-          <Pressable onPress={() => setShowSaveInput(true)}>
+          <Pressable accessibilityRole="button" onPress={() => setShowSaveInput(true)}>
             <Text style={styles.saveLink}>+ Save this address</Text>
           </Pressable>
         )
@@ -83,29 +83,29 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
   chip: {
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 12,
     backgroundColor: "#FFFFFF",
   },
-  chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
-  chipText: { fontSize: 12, color: "#5A6672" },
+  chipActive: { backgroundColor: "#126B68", borderColor: "#203333" },
+  chipText: { fontSize: 13, color: "#526463" },
   chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
-  saveLink: { fontSize: 12, color: "#1D3D47", fontWeight: "600", marginTop: 6 },
+  saveLink: { fontSize: 13, color: "#203333", fontWeight: "600", marginTop: 6 },
   saveRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
   saveInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 10,
     fontSize: 13,
     backgroundColor: "#FFFFFF",
   },
-  saveButton: { backgroundColor: "#1D3D47", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
-  saveButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "600" },
+  saveButton: { backgroundColor: "#126B68", borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
+  saveButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
   cancelButton: { paddingVertical: 8, paddingHorizontal: 8 },
-  cancelButtonText: { color: "#8A93A0", fontSize: 12 },
+  cancelButtonText: { color: "#526463", fontSize: 13 },
 });

@@ -3,16 +3,28 @@ import type { CareRequest } from "@care-connect/shared";
 
 export type { CareRequest };
 
+export type SyncStatus = "idle" | "loading" | "ready" | "error";
+
 type RequestsState = {
   items: CareRequest[];
+  // Live Firestore listener state, so Home can show a skeleton / error.
+  syncStatus: SyncStatus;
+  // Bumped by "Try again" to make useSyncRequests re-subscribe.
+  syncAttempt: number;
 };
 
-const initialState: RequestsState = { items: [] };
+const initialState: RequestsState = { items: [], syncStatus: "idle", syncAttempt: 0 };
 
 const requestsSlice = createSlice({
   name: "requests",
   initialState,
   reducers: {
+    setSyncStatus: (state, action: PayloadAction<SyncStatus>) => {
+      state.syncStatus = action.payload;
+    },
+    retrySync: (state) => {
+      state.syncAttempt += 1;
+    },
     addRequest: (
       state,
       action: PayloadAction<Omit<CareRequest, "status">>,
@@ -78,5 +90,5 @@ const requestsSlice = createSlice({
   },
 });
 
-export const { addRequest, cancelRequest, updateRequest, deleteRequest, setRequestsFromFirestore } = requestsSlice.actions;
+export const { addRequest, cancelRequest, updateRequest, deleteRequest, setRequestsFromFirestore, setSyncStatus, retrySync } = requestsSlice.actions;
 export default requestsSlice.reducer;

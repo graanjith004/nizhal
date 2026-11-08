@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { fireHaptic } from "@/components/ui/Button";
 import { useSelector, useDispatch } from "react-redux";
 import { router, Link } from "expo-router";
 import * as Location from "expo-location";
@@ -14,6 +15,7 @@ import {
   openJobToPreview,
   distanceKm,
   calculateCaregiverEarnings,
+  formatDuration,
 } from "@care-connect/shared";
 
 type Tab = "available" | "mine";
@@ -30,6 +32,43 @@ const STATUS_LABELS: Record<CareRequestStatus, string> = {
   completed: "Completed",
   cancelled: "Cancelled",
 };
+
+const JobCard = memo(function JobCard({ item, currentLocation }: {
+  item: CareRequest;
+  currentLocation: { latitude: number; longitude: number } | null;
+}) {
+  const km = currentLocation && item.location ? distanceKm(currentLocation, item.location) : null;
+  const earnings = calculateCaregiverEarnings(item.estimatedCustomerCost);
+  const duration = formatDuration(item.durationType, item.durationValue);
+  return (
+    <Link href={{ pathname: "/job/[id]", params: { id: item.id } }} asChild>
+      <Pressable
+        style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityLabel={`${item.careType}, ${duration}, estimated earnings ${earnings} rupees${km !== null ? `, ${km.toFixed(1)} kilometres away` : ""}. ${STATUS_LABELS[item.status]}. Open job`}
+      >
+        <View style={styles.cardTopRow}>
+          <Text style={styles.cardTitle}>{item.careType}</Text>
+          <View style={styles.earningsBox}>
+            <Text style={styles.earningsLabel}>Estimated earnings</Text>
+            <Text style={styles.cardEarnings}>₹{earnings.toLocaleString("en-IN")}</Text>
+          </View>
+        </View>
+        <Text style={styles.cardFacts}>
+          {duration}
+          {km !== null ? ` · ${km < 1 ? "< 1 km away" : `${km.toFixed(1)} km away`}` : ""}
+        </Text>
+        {!!(item.startDate && item.startTime) && (
+          <Text style={styles.cardSchedule}>
+            Starts {formatDateDisplay(item.startDate)} {formatTimeDisplay(item.startTime)}
+          </Text>
+        )}
+        <Text style={styles.cardMeta} numberOfLines={1}>{item.address || item.area}</Text>
+        <Text style={styles.badge}>{STATUS_LABELS[item.status]}</Text>
+      </Pressable>
+    </Link>
+  );
+});
 
 export default function Home() {
   const name = useSelector((state: RootState) => state.caregiver.name);
@@ -96,12 +135,24 @@ export default function Home() {
       }
       await setCaregiverOnlineStatus(caregiverId, next, location);
       dispatch(setOnlineStatus(next));
+      fireHaptic(next ? "success" : "light");
     } catch (err) {
       console.log("Home: failed to toggle online status", err);
+      fireHaptic("warning");
+      Alert.alert(
+        "Couldn't update your status",
+        `You are still ${isOnline ? "online" : "offline"}. Check your internet connection and try again.`,
+      );
     } finally {
       setTogglingOnline(false);
     }
   }
+
+  const renderItem = useCallback(
+    ({ item }: { item: CareRequest }) => <JobCard item={item} currentLocation={currentLocation} />,
+    [currentLocation],
+  );
+  const keyExtractor = useCallback((item: CareRequest) => item.id, []);
 
   return (
     <View style={styles.container}>
@@ -109,10 +160,10 @@ export default function Home() {
         <Text style={styles.title}>Welcome, {name}</Text>
         <View style={styles.headerLinks}>
           <Link href="/earnings" asChild>
-            <Pressable><Text style={styles.headerLink}>Earnings</Text></Pressable>
+            <Pressable accessibilityRole="link" style={styles.headerLinkButton}><Text style={styles.headerLink}>Earnings</Text></Pressable>
           </Link>
           <Link href="/settings" asChild>
-            <Pressable><Text style={styles.headerLink}>Settings</Text></Pressable>
+            <Pressable accessibilityRole="link" style={styles.headerLinkButton}><Text style={styles.headerLink}>Settings</Text></Pressable>
           </Link>
         </View>
       </View>
@@ -127,15 +178,19 @@ export default function Home() {
         {togglingOnline ? (
           <ActivityIndicator />
         ) : (
-          <Switch value={isOnline} onValueChange={handleToggleOnline} />
+          <Switch
+            value={isOnline}
+            onValueChange={handleToggleOnline}
+            accessibilityLabel={isOnline ? "You are online. Turn off to stop receiving jobs" : "You are offline. Turn on to receive jobs"}
+          />
         )}
       </View>
 
       <View style={styles.tabs}>
-        <Pressable style={[styles.tab, tab === "available" && styles.tabActive]} onPress={() => setTab("available")}>
+        <Pressable accessibilityRole="button" style={[styles.tab, tab === "available" && styles.tabActive]} onPress={() => setTab("available")}>
           <Text style={[styles.tabText, tab === "available" && styles.tabTextActive]}>Available Jobs</Text>
         </Pressable>
-        <Pressable style={[styles.tab, tab === "mine" && styles.tabActive]} onPress={() => setTab("mine")}>
+        <Pressable accessibilityRole="button" style={[styles.tab, tab === "mine" && styles.tabActive]} onPress={() => setTab("mine")}>
           <Text style={[styles.tabText, tab === "mine" && styles.tabTextActive]}>My Jobs</Text>
         </Pressable>
       </View>
@@ -166,43 +221,29 @@ export default function Home() {
         </View>
       ) : tab === "available" && !isOnline ? (
         <View style={styles.offlineNotice}>
-          <Text style={styles.offlineNoticeText}>You are offline. Go online above to see available jobs.</Text>
+          <Text style={styles.offlineNoticeText}>You&apos;re offline. Go online above to see jobs near you.</Text>
         </View>
       ) : (
         <FlatList
           data={list}
-          keyExtractor={(item) => item.id}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          initialNumToRender={8}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === "android"}
           style={{ width: "100%" }}
           contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24 }}
           ListEmptyComponent={
             <Text style={styles.empty}>
-              {tab === "available" ? "No jobs available right now." : "Nothing here yet."}
+              {tab === "available"
+                ? "No jobs nearby yet. Stay online and we\u2019ll show new ones here."
+                : historyFilter === "completed"
+                  ? "Completed jobs will appear here."
+                  : historyFilter === "cancelled"
+                    ? "No cancelled jobs."
+                    : "No ongoing jobs. Accepted jobs will appear here."}
             </Text>
           }
-          renderItem={({ item }: { item: CareRequest }) => {
-            const km = currentLocation && item.location ? distanceKm(currentLocation, item.location) : null;
-            const earnings = calculateCaregiverEarnings(item.estimatedCustomerCost);
-            return (
-              <Link href={{ pathname: "/job/[id]", params: { id: item.id } }} asChild>
-                <Pressable style={styles.card}>
-                  <View style={styles.cardTopRow}>
-                    <Text style={styles.cardTitle}>{item.careType}</Text>
-                    <Text style={styles.cardEarnings}>₹{earnings.toLocaleString("en-IN")}</Text>
-                  </View>
-                  <Text style={styles.cardMeta}>
-                    {item.durationValue} {item.durationType.toLowerCase()} — {item.address || item.area}
-                  </Text>
-                  {km !== null && <Text style={styles.cardDistance}>{km < 1 ? "< 1 km away" : `${km.toFixed(1)} km away`}</Text>}
-                  {!!(item.startDate && item.startTime) && (
-                    <Text style={styles.cardSchedule}>
-                      {formatDateDisplay(item.startDate)} {formatTimeDisplay(item.startTime)}
-                    </Text>
-                  )}
-                  <Text style={styles.badge}>{STATUS_LABELS[item.status]}</Text>
-                </Pressable>
-              </Link>
-            );
-          }}
         />
       )}
 
@@ -221,11 +262,12 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: "center", paddingTop: 60, backgroundColor: "#F7F5F2" },
+  container: { flex: 1, alignItems: "center", paddingTop: 60, backgroundColor: "#FAF7F1" },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%", paddingHorizontal: 24, marginBottom: 8 },
-  title: { fontSize: 22, fontWeight: "700", color: "#1D3D47" },
+  title: { fontSize: 22, fontWeight: "700", color: "#203333" },
   headerLinks: { flexDirection: "row", gap: 14 },
-  headerLink: { fontSize: 13, color: "#1D3D47", fontWeight: "600", textDecorationLine: "underline" },
+  headerLink: { fontSize: 15, color: "#126B68", fontWeight: "600", textDecorationLine: "underline" },
+  headerLinkButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 4 },
   onlineRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -237,38 +279,41 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#E5E8EB",
+    borderColor: "#D9E2DE",
   },
-  onlineLabel: { fontSize: 14, fontWeight: "700", color: "#1D3D47" },
-  onlineSubtext: { fontSize: 11, color: "#8A93A0", marginTop: 2 },
-  tabs: { flexDirection: "row", marginBottom: 12, backgroundColor: "#E5E8EB", borderRadius: 8, padding: 3 },
-  tab: { paddingVertical: 8, paddingHorizontal: 18, borderRadius: 6 },
+  onlineLabel: { fontSize: 14, fontWeight: "700", color: "#203333" },
+  onlineSubtext: { fontSize: 13, color: "#526463", marginTop: 2 },
+  tabs: { flexDirection: "row", marginBottom: 12, backgroundColor: "#D9E2DE", borderRadius: 8, padding: 3 },
+  tab: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18, borderRadius: 6 },
   tabActive: { backgroundColor: "#FFFFFF" },
-  tabText: { fontSize: 13, color: "#5A6672", fontWeight: "600" },
-  tabTextActive: { color: "#1D3D47" },
+  tabText: { fontSize: 13, color: "#526463", fontWeight: "600" },
+  tabTextActive: { color: "#203333" },
   filterRow: { flexDirection: "row", gap: 8, marginBottom: 12 },
-  filterChip: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 20, paddingVertical: 6, paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
-  filterChipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
-  filterChipText: { fontSize: 12, color: "#5A6672" },
+  filterChip: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 20, minHeight: 44, justifyContent: "center", paddingHorizontal: 14, backgroundColor: "#FFFFFF" },
+  filterChipActive: { backgroundColor: "#126B68", borderColor: "#203333" },
+  filterChipText: { fontSize: 13, color: "#526463" },
   filterChipTextActive: { color: "#FFFFFF", fontWeight: "600" },
   offlineNotice: { paddingHorizontal: 24, paddingVertical: 30 },
-  offlineNoticeText: { color: "#8A93A0", fontSize: 13, textAlign: "center" },
-  empty: { color: "#8A93A0", fontSize: 13 },
+  offlineNoticeText: { color: "#526463", fontSize: 15, textAlign: "center" },
+  empty: { color: "#526463", fontSize: 15, textAlign: "center", paddingVertical: 32, paddingHorizontal: 12 },
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 10,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#E5E8EB",
+    borderColor: "#D9E2DE",
   },
   cardTopRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  cardTitle: { fontSize: 15, fontWeight: "600", color: "#1D3D47" },
-  cardEarnings: { fontSize: 15, fontWeight: "700", color: "#2E7D32" },
-  cardMeta: { fontSize: 13, color: "#5A6672", marginTop: 2 },
-  cardDistance: { fontSize: 12, color: "#1D3D47", marginTop: 4, fontWeight: "600" },
-  cardSchedule: { fontSize: 12, color: "#1D3D47", marginTop: 4, fontWeight: "600" },
-  badge: { fontSize: 11, color: "#B8860B", marginTop: 6, textTransform: "uppercase", fontWeight: "600" },
-  resetButton: { marginTop: 10, marginBottom: 20, padding: 10 },
-  resetText: { color: "#B0B0B0", fontSize: 12, textDecorationLine: "underline" },
+  cardTitle: { fontSize: 15, fontWeight: "600", color: "#203333" },
+  cardEarnings: { fontSize: 17, fontWeight: "700", color: "#237A57" },
+  earningsBox: { alignItems: "flex-end" },
+  earningsLabel: { fontSize: 13, color: "#526463" },
+  cardFacts: { fontSize: 15, color: "#203333", marginTop: 6, fontWeight: "600" },
+  cardMeta: { fontSize: 13, color: "#526463", marginTop: 2 },
+  cardDistance: { fontSize: 13, color: "#203333", marginTop: 4, fontWeight: "600" },
+  cardSchedule: { fontSize: 13, color: "#203333", marginTop: 4, fontWeight: "600" },
+  badge: { fontSize: 13, color: "#9A5B00", marginTop: 6, textTransform: "uppercase", fontWeight: "600" },
+  resetButton: { marginTop: 10, marginBottom: 20, minHeight: 48, justifyContent: "center", paddingHorizontal: 12 },
+  resetText: { color: "#526463", fontSize: 13, textDecorationLine: "underline" },
 });

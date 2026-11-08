@@ -126,13 +126,13 @@ export default function VerificationUploads() {
         <View key={item.kind}>
           <Text style={styles.label}>{item.title} <Text style={styles.required}>*</Text></Text>
           <Text style={styles.hint}>{item.hint}</Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.uploadButton, item.done && styles.uploadButtonDone, uploading !== null && styles.buttonDisabled]}
             onPress={item.action}
             disabled={uploading !== null}
           >
             {uploading === item.kind ? (
-              <ActivityIndicator color={item.done ? "#2E7D6B" : "#FFFFFF"} />
+              <ActivityIndicator color={item.done ? "#126B68" : "#FFFFFF"} />
             ) : (
               <Text style={[styles.uploadButtonText, item.done && styles.uploadButtonTextDone]}>
                 {item.done ? item.doneLabel : item.idleLabel}
@@ -146,13 +146,13 @@ export default function VerificationUploads() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 13, color: "#5A6672", marginBottom: 6, marginTop: 16, fontWeight: "600" },
-  hint: { fontSize: 11, color: "#8A93A0", marginBottom: 8 },
-  progressText: { fontSize: 12, fontWeight: "700", color: "#1D3D47", marginTop: 4 },
-  required: { color: "#B71C1C" },
-  uploadButton: { backgroundColor: "#2E7D6B", paddingVertical: 12, borderRadius: 8, alignItems: "center", marginTop: 8, marginBottom: 6 },
+  label: { fontSize: 13, color: "#526463", marginBottom: 6, marginTop: 16, fontWeight: "600" },
+  hint: { fontSize: 13, color: "#526463", marginBottom: 8 },
+  progressText: { fontSize: 13, fontWeight: "700", color: "#203333", marginTop: 4 },
+  required: { color: "#B3261E" },
+  uploadButton: { backgroundColor: "#126B68", paddingVertical: 12, borderRadius: 8, alignItems: "center", marginTop: 8, marginBottom: 6 },
   uploadButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
-  uploadButtonDone: { backgroundColor: "#E8F5F0", borderWidth: 1, borderColor: "#2E7D6B" },
-  uploadButtonTextDone: { color: "#2E7D6B" },
+  uploadButtonDone: { backgroundColor: "#E3F0EE", borderWidth: 1, borderColor: "#126B68" },
+  uploadButtonTextDone: { color: "#126B68" },
   buttonDisabled: { opacity: 0.6 },
 });

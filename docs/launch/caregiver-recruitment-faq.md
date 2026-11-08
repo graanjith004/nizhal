@@ -30,7 +30,7 @@ Only you and our verification team. Customers never see your ID or documents. Af
 Go online. You'll see open jobs for the types of care you chose, with the area, date and time, duration, how far away it is and your estimated earnings. You see the customer's name, phone and exact address only after you accept.
 
 **How do I get paid?**
-The customer pays you directly by cash or UPI. CareConnect doesn't handle payments in the app. The earnings in the app are estimates, worked out as [80]% of the customer's price. [Explain any commission and how it's collected.]
+The customer pays you directly by cash or UPI. CareConnect doesn't handle payments in the app. The earnings in the app are estimates equal to the customer's price. During early access CareConnect charges no commission or platform fee, and we will give at least 30 days' notice in the app before introducing any fee.
 
 **Is there a guarantee of work?**
 No. Joining doesn't guarantee jobs or income, especially during testing.

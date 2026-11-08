@@ -38,7 +38,7 @@ export default function LocationPicker({ value, onChange }: Props) {
 
   return (
     <View>
-      <Pressable style={styles.button} onPress={useCurrentLocation} disabled={loading}>
+      <Pressable accessibilityRole="button" style={styles.button} onPress={useCurrentLocation} disabled={loading}>
         {loading ? <ActivityIndicator color="#FFFFFF" /> : (
           <Text style={styles.buttonText}>{value ? "Update to my current location" : "Use my current location"}</Text>
         )}
@@ -59,9 +59,9 @@ export default function LocationPicker({ value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  button: { backgroundColor: "#1D3D47", paddingVertical: 12, borderRadius: 8, alignItems: "center" },
+  button: { backgroundColor: "#126B68", paddingVertical: 12, borderRadius: 8, alignItems: "center" },
   buttonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
-  warning: { fontSize: 12, color: "#B8860B", marginTop: 8 },
-  map: { height: 180, borderRadius: 10, marginTop: 12, borderWidth: 1, borderColor: "#E5E8EB" },
-  hint: { fontSize: 11, color: "#8A93A0", marginTop: 6, textAlign: "center" },
+  warning: { fontSize: 13, color: "#9A5B00", marginTop: 8 },
+  map: { height: 180, borderRadius: 10, marginTop: 12, borderWidth: 1, borderColor: "#D9E2DE" },
+  hint: { fontSize: 13, color: "#526463", marginTop: 6, textAlign: "center" },
 });

@@ -19,7 +19,7 @@ export default function DateStepper({ value, onChange }: Props) {
   return (
     <View>
       <View style={styles.row}>
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={[styles.stepButton, !canGoBack && styles.stepButtonDisabled]}
           onPress={() => canGoBack && onChange(addDaysISO(value, -1))}
           disabled={!canGoBack}
@@ -31,7 +31,7 @@ export default function DateStepper({ value, onChange }: Props) {
           <Text style={styles.dateText}>{formatDateDisplay(value)}</Text>
         </View>
 
-        <Pressable style={styles.stepButton} onPress={() => onChange(addDaysISO(value, 1))}>
+        <Pressable accessibilityRole="button" style={styles.stepButton} onPress={() => onChange(addDaysISO(value, 1))}>
           <Text style={styles.stepText}>›</Text>
         </Pressable>
       </View>
@@ -41,7 +41,7 @@ export default function DateStepper({ value, onChange }: Props) {
           const optDate = addDaysISO(today, opt.offset);
           const active = optDate === value;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={opt.label}
               style={[styles.chip, active && styles.chipActive]}
               onPress={() => onChange(optDate)}
@@ -64,35 +64,35 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
   stepButtonDisabled: { opacity: 0.4 },
-  stepText: { fontSize: 20, color: "#1D3D47", fontWeight: "600" },
-  stepTextDisabled: { color: "#8A93A0" },
+  stepText: { fontSize: 20, color: "#203333", fontWeight: "600" },
+  stepTextDisabled: { color: "#526463" },
   dateBox: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
   },
-  dateText: { fontSize: 15, color: "#1D3D47", fontWeight: "600" },
+  dateText: { fontSize: 15, color: "#203333", fontWeight: "600" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   chip: {
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 12,
     backgroundColor: "#FFFFFF",
   },
-  chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
-  chipText: { fontSize: 12, color: "#5A6672" },
+  chipActive: { backgroundColor: "#126B68", borderColor: "#203333" },
+  chipText: { fontSize: 13, color: "#526463" },
   chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
 });

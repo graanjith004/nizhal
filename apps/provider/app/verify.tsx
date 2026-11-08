@@ -28,7 +28,7 @@ export default function Verify() {
 
       <VerificationUploads />
 
-      <Pressable style={[styles.button, !canFinish && styles.buttonDisabled]} onPress={handleFinish}>
+      <Pressable accessibilityRole="button" style={[styles.button, !canFinish && styles.buttonDisabled]} onPress={handleFinish}>
         <Text style={styles.buttonText}>{canFinish ? "Finish sign-up" : `Upload all 3 to continue (${done}/3)`}</Text>
       </Pressable>
     </ScrollView>
@@ -36,11 +36,11 @@ export default function Verify() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, paddingTop: 40, backgroundColor: "#F7F5F2" },
-  step: { fontSize: 12, fontWeight: "700", color: "#2E7D6B", textTransform: "uppercase", marginBottom: 6 },
-  heading: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginBottom: 10 },
-  intro: { fontSize: 13, color: "#5A6672", lineHeight: 19, marginBottom: 8 },
-  button: { backgroundColor: "#1D3D47", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28, marginBottom: 40 },
+  container: { flexGrow: 1, padding: 24, paddingTop: 40, backgroundColor: "#FAF7F1" },
+  step: { fontSize: 13, fontWeight: "700", color: "#126B68", textTransform: "uppercase", marginBottom: 6 },
+  heading: { fontSize: 24, fontWeight: "700", color: "#203333", marginBottom: 10 },
+  intro: { fontSize: 13, color: "#526463", lineHeight: 19, marginBottom: 8 },
+  button: { backgroundColor: "#126B68", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28, marginBottom: 40 },
   buttonDisabled: { opacity: 0.5 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 });

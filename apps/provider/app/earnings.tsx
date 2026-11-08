@@ -47,7 +47,7 @@ export default function Earnings() {
 
   return (
     <View style={styles.container}>
-      <Pressable style={styles.backLink} onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" style={styles.backLink} onPress={() => router.back()}>
         <Text style={styles.backLinkText}>← Back</Text>
       </Pressable>
       <Text style={styles.heading}>Earnings</Text>
@@ -78,7 +78,7 @@ export default function Earnings() {
         data={completed}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: 24 }}
-        ListEmptyComponent={<Text style={styles.empty}>No completed jobs yet.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>Completed jobs and earnings will appear here.</Text>}
         renderItem={({ item }: { item: CareRequest }) => (
           <View style={styles.historyRow}>
             <View style={{ flex: 1 }}>
@@ -91,7 +91,7 @@ export default function Earnings() {
       />
 
       <Text style={styles.disclaimer}>
-        Earnings shown are estimates based on the current commission split. Real payouts are not processed yet — no payment method is connected.
+        Earnings shown are estimates. The customer pays you directly by cash or UPI; CareConnect does not collect or pay out money, and charges no commission during early access.
       </Text>
     </View>
   );
@@ -107,23 +107,23 @@ function SummaryTile({ label, amount }: { label: string; amount: number }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, paddingTop: 60, backgroundColor: "#F7F5F2" },
-  backLink: { marginBottom: 12 },
-  backLinkText: { color: "#1D3D47", fontSize: 14, fontWeight: "600" },
-  heading: { fontSize: 22, fontWeight: "700", color: "#1D3D47", marginBottom: 16 },
-  ratingCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#E5E8EB" },
-  ratingLabel: { fontSize: 12, color: "#8A93A0" },
-  ratingValue: { fontSize: 18, fontWeight: "700", color: "#B8860B", marginTop: 4 },
-  activeCard: { backgroundColor: "#1D3D47", borderRadius: 10, padding: 16, marginBottom: 16 },
-  activeLabel: { fontSize: 12, color: "#D8DCE1" },
+  container: { flex: 1, padding: 24, paddingTop: 60, backgroundColor: "#FAF7F1" },
+  backLink: { marginBottom: 12, minHeight: 48, justifyContent: "center" },
+  backLinkText: { color: "#203333", fontSize: 14, fontWeight: "600" },
+  heading: { fontSize: 22, fontWeight: "700", color: "#203333", marginBottom: 16 },
+  ratingCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#D9E2DE" },
+  ratingLabel: { fontSize: 13, color: "#526463" },
+  ratingValue: { fontSize: 18, fontWeight: "700", color: "#9A5B00", marginTop: 4 },
+  activeCard: { backgroundColor: "#126B68", borderRadius: 10, padding: 16, marginBottom: 16 },
+  activeLabel: { fontSize: 13, color: "#D9E2DE" },
   activeAmount: { fontSize: 26, fontWeight: "700", color: "#FFFFFF", marginTop: 4 },
-  activeSubtext: { fontSize: 12, color: "#D8DCE1", marginTop: 4 },
+  activeSubtext: { fontSize: 13, color: "#D9E2DE", marginTop: 4 },
   summaryGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 20 },
-  tile: { flexBasis: "47%", backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, borderWidth: 1, borderColor: "#E5E8EB" },
-  tileLabel: { fontSize: 12, color: "#8A93A0" },
-  tileAmount: { fontSize: 20, fontWeight: "700", color: "#1D3D47", marginTop: 4 },
-  sectionLabel: { fontSize: 13, color: "#5A6672", marginBottom: 10, textTransform: "uppercase" },
-  empty: { color: "#8A93A0", fontSize: 13 },
+  tile: { flexBasis: "47%", backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, borderWidth: 1, borderColor: "#D9E2DE" },
+  tileLabel: { fontSize: 13, color: "#526463" },
+  tileAmount: { fontSize: 20, fontWeight: "700", color: "#203333", marginTop: 4 },
+  sectionLabel: { fontSize: 13, color: "#526463", marginBottom: 10, textTransform: "uppercase" },
+  empty: { color: "#526463", fontSize: 13 },
   historyRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -133,10 +133,10 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: "#E5E8EB",
+    borderColor: "#D9E2DE",
   },
-  historyTitle: { fontSize: 14, fontWeight: "600", color: "#1D3D47" },
-  historyDate: { fontSize: 12, color: "#8A93A0", marginTop: 2 },
-  historyAmount: { fontSize: 15, fontWeight: "700", color: "#2E7D32" },
-  disclaimer: { fontSize: 11, color: "#8A93A0", marginTop: 12, fontStyle: "italic" },
+  historyTitle: { fontSize: 14, fontWeight: "600", color: "#203333" },
+  historyDate: { fontSize: 13, color: "#526463", marginTop: 2 },
+  historyAmount: { fontSize: 15, fontWeight: "700", color: "#237A57" },
+  disclaimer: { fontSize: 13, color: "#526463", marginTop: 12, fontStyle: "italic" },
 });

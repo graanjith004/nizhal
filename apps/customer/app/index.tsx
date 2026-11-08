@@ -44,7 +44,7 @@ export default function Welcome() {
         <ActivityIndicator />
       ) : (
         <Link href="/signup" asChild>
-          <Pressable style={styles.button}>
+          <Pressable accessibilityRole="button" style={styles.button}>
             <Text style={styles.buttonText}>Get Started</Text>
           </Pressable>
         </Link>
@@ -54,9 +54,9 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "#F7F5F2" },
-  title: { fontSize: 32, fontWeight: "700", color: "#1D3D47", marginBottom: 8 },
-  subtitle: { fontSize: 15, color: "#5A6672", textAlign: "center", marginBottom: 32 },
-  button: { backgroundColor: "#1D3D47", paddingVertical: 14, paddingHorizontal: 40, borderRadius: 8 },
+  container: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, backgroundColor: "#FAF7F1" },
+  title: { fontSize: 32, fontWeight: "700", color: "#203333", marginBottom: 8 },
+  subtitle: { fontSize: 15, color: "#526463", textAlign: "center", marginBottom: 32 },
+  button: { backgroundColor: "#126B68", paddingVertical: 14, paddingHorizontal: 40, borderRadius: 8 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
 });

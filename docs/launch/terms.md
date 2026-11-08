@@ -10,7 +10,7 @@ These terms apply to the CareConnect app, the CareConnect Provider app and relat
 
 3. **Bookings.** A booking isn't confirmed until a caregiver accepts it. Once it's accepted, the customer and caregiver can see each other's name and phone number, and the caregiver can see the care address and notes. Use this information only to carry out that booking; don't share it or reuse it.
 
-4. **Prices and payment.** The app shows an **estimated** price before you book. While CareConnect is in testing, the customer pays the caregiver directly by **cash or UPI**, and CareConnect doesn't process any payment. Never share UPI PINs, passwords or bank details with anyone. [If a commission applies, describe here how much it is and when it's shown, before a caregiver accepts.]
+4. **Prices and payment.** The app shows an **estimated** price before you book. While CareConnect is in testing, the customer pays the caregiver directly by **cash or UPI**, and CareConnect doesn't process any payment. Never share UPI PINs, passwords or bank details with anyone. During early access, CareConnect charges no commission or platform fee. We will give at least 30 days' notice in the app before introducing any fee.
 
 5. **Changes and cancellations.**
    - A customer can edit a booking while it's still pending.
@@ -26,7 +26,7 @@ These terms apply to the CareConnect app, the CareConnect Provider app and relat
 
 9. **Suspension and closing your account.** You can stop using CareConnect at any time and ask us to delete your account, as described in the Privacy Policy. We may restrict or close an account for safety, during an investigation, or to comply with the law. Obligations from before closure still apply.
 
-10. **Liability.** We don't promise the service will always be available, that a booking will be accepted, or that a particular caregiver will be suitable. To the extent the law allows, our total liability for any claim is limited to [liability cap]. Nothing in these terms limits liability that can't be limited under Indian law.
+10. **Liability.** We don't promise the service will always be available, that a booking will be accepted, or that a particular caregiver will be suitable. To the extent the law allows, our total liability for any claim is limited to the total fees you paid to CareConnect in the 3 months before the claim, or ₹1,000, whichever is higher. Nothing in these terms limits liability that can't be limited under Indian law.
 
 11. **Privacy.** Our Privacy Policy explains how we handle personal data.
 

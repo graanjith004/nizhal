@@ -27,13 +27,13 @@ export default function StepIndicator({ step, total, label }: Props) {
 
 const styles = StyleSheet.create({
   container: { marginBottom: 20 },
-  text: { fontSize: 12, color: "#5A6672", marginBottom: 8, fontWeight: "600" },
+  text: { fontSize: 13, color: "#526463", marginBottom: 8, fontWeight: "600" },
   track: { flexDirection: "row", gap: 6 },
   segment: {
     flex: 1,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#E5E8EB",
+    backgroundColor: "#D9E2DE",
   },
-  segmentActive: { backgroundColor: "#1D3D47" },
+  segmentActive: { backgroundColor: "#126B68" },
 });

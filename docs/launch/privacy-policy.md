@@ -69,13 +69,13 @@ Neither app uses location in the background. You can turn location permission of
 
 ## 6. How long we keep it
 
-- **Account and profile:** until you ask us to delete your account. We delete or de-identify it within 30 days of that request, unless we must keep something for a legal reason or an open dispute.
+- **Account and profile:** kept while your account is active. If you delete your account in the app, it is deleted straight away. If you ask us by email instead, we do it within 30 days, unless we must keep something for a legal reason or an open dispute.
 - **When you delete your account in the app** (or at https://careconnect-prod-ed63b.web.app/account-deletion): your profile, login, push-notification token and, for caregivers, your selfie, intro video and ID files are deleted straight away. Bookings that were never accepted are deleted. Completed bookings stay with the other person on the booking, but your name, phone number, address, map pin and notes are removed from them. Ratings stay; they hold only the stars, a short comment and an internal account ID, not your name or phone.
-- **Bookings, care notes and map pins:** for as long as the booking is active and up to 90 days after it ends.
-- **Caregiver verification documents:** until 90 days after the caregiver's account is closed.
+- **Bookings, care notes and map pins:** kept while your account is active. When you delete your account, open bookings are deleted and completed bookings are anonymized (your name, phone number, address, map pin and notes are removed).
+- **Caregiver verification documents:** kept while the caregiver's account is active, and deleted when the caregiver deletes their account.
 - **Booking and earnings records:** as long as accounting and legal obligations require.
 
-Backups can take up to [backup period] more to expire.
+Backups can take up to 30 days more to expire.
 
 ## 7. Your rights
 

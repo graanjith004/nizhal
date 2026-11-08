@@ -106,13 +106,13 @@ export default function SignUp() {
         autoCapitalize="none"
       />
 
-      <Pressable style={[styles.button, submitting && styles.buttonDisabled]} onPress={handleContinue} disabled={submitting}>
+      <Pressable accessibilityRole="button" style={[styles.button, submitting && styles.buttonDisabled]} onPress={handleContinue} disabled={submitting}>
         <Text style={styles.buttonText}>
           {submitting ? "Please wait..." : mode === "signup" ? "Create account" : "Sign in"}
         </Text>
       </Pressable>
 
-      <Pressable style={styles.switchMode} onPress={() => setMode(mode === "signup" ? "signin" : "signup")}>
+      <Pressable accessibilityRole="button" style={styles.switchMode} onPress={() => setMode(mode === "signup" ? "signin" : "signup")}>
         <Text style={styles.switchModeText}>
           {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
         </Text>
@@ -122,13 +122,13 @@ export default function SignUp() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: "#F7F5F2" },
-  heading: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginBottom: 24 },
-  label: { fontSize: 13, color: "#5A6672", marginBottom: 6, marginTop: 14 },
-  input: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
-  button: { backgroundColor: "#1D3D47", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28 },
+  container: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: "#FAF7F1" },
+  heading: { fontSize: 24, fontWeight: "700", color: "#203333", marginBottom: 24 },
+  label: { fontSize: 13, color: "#526463", marginBottom: 6, marginTop: 14 },
+  input: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
+  button: { backgroundColor: "#126B68", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28 },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
   switchMode: { marginTop: 18, alignItems: "center" },
-  switchModeText: { color: "#1D3D47", fontSize: 13, textDecorationLine: "underline" },
+  switchModeText: { color: "#203333", fontSize: 13, textDecorationLine: "underline" },
 });

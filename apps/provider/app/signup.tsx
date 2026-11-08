@@ -157,7 +157,7 @@ export default function SignUp() {
             const selected = careTypesOffered.includes(careType);
             const details = CAREGIVER_ROLE_DETAILS[careType];
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={careType}
                 style={[styles.checkRow, selected && styles.checkRowSelected]}
                 onPress={() => toggleCareType(careType)}
@@ -181,13 +181,13 @@ export default function SignUp() {
         </>
       )}
 
-      <Pressable style={[styles.button, submitting && styles.buttonDisabled]} onPress={handleContinue} disabled={submitting}>
+      <Pressable accessibilityRole="button" style={[styles.button, submitting && styles.buttonDisabled]} onPress={handleContinue} disabled={submitting}>
         <Text style={styles.buttonText}>
           {submitting ? "Please wait..." : mode === "signup" ? "Continue to verification" : "Sign in"}
         </Text>
       </Pressable>
 
-      <Pressable style={styles.switchMode} onPress={() => setMode(mode === "signup" ? "signin" : "signup")}>
+      <Pressable accessibilityRole="button" style={styles.switchMode} onPress={() => setMode(mode === "signup" ? "signin" : "signup")}>
         <Text style={styles.switchModeText}>
           {mode === "signup" ? "Already have an account? Sign in" : "New caregiver? Create an account"}
         </Text>
@@ -197,22 +197,22 @@ export default function SignUp() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, justifyContent: "center", backgroundColor: "#F7F5F2" },
-  step: { fontSize: 12, fontWeight: "700", color: "#2E7D6B", textTransform: "uppercase", marginBottom: 6 },
-  heading: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginBottom: 24 },
-  label: { fontSize: 13, color: "#5A6672", marginBottom: 6, marginTop: 14 },
-  input: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
-  checkRow: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 8, backgroundColor: "#FFFFFF" },
-  checkRowSelected: { borderColor: "#1D3D47", backgroundColor: "#EAF0F2" },
-  checkLabel: { fontSize: 14, color: "#1D3D47" },
+  container: { flexGrow: 1, padding: 24, justifyContent: "center", backgroundColor: "#FAF7F1" },
+  step: { fontSize: 13, fontWeight: "700", color: "#126B68", textTransform: "uppercase", marginBottom: 6 },
+  heading: { fontSize: 24, fontWeight: "700", color: "#203333", marginBottom: 24 },
+  label: { fontSize: 13, color: "#526463", marginBottom: 6, marginTop: 14 },
+  input: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
+  checkRow: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 8, backgroundColor: "#FFFFFF" },
+  checkRowSelected: { borderColor: "#203333", backgroundColor: "#E3F0EE" },
+  checkLabel: { fontSize: 14, color: "#203333" },
   checkLabelSelected: { fontWeight: "600" },
-  taglineText: { fontSize: 15, fontWeight: "700", color: "#2E7D6B", marginTop: 4 },
-  roleText: { fontSize: 13, color: "#1D3D47", marginTop: 6, lineHeight: 18 },
-  dutyText: { fontSize: 12, color: "#5A6672", marginTop: 3, lineHeight: 17, paddingLeft: 4 },
-  requirementText: { fontSize: 12, color: "#8A5A00", fontStyle: "italic", marginTop: 6, lineHeight: 17 },
-  button: { backgroundColor: "#1D3D47", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28 },
+  taglineText: { fontSize: 15, fontWeight: "700", color: "#126B68", marginTop: 4 },
+  roleText: { fontSize: 13, color: "#203333", marginTop: 6, lineHeight: 18 },
+  dutyText: { fontSize: 13, color: "#526463", marginTop: 3, lineHeight: 17, paddingLeft: 4 },
+  requirementText: { fontSize: 13, color: "#8A5A00", fontStyle: "italic", marginTop: 6, lineHeight: 17 },
+  button: { backgroundColor: "#126B68", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28 },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
   switchMode: { marginTop: 18, alignItems: "center" },
-  switchModeText: { color: "#1D3D47", fontSize: 13, textDecorationLine: "underline" },
+  switchModeText: { color: "#203333", fontSize: 13, textDecorationLine: "underline" },
 });

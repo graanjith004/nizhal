@@ -20,9 +20,9 @@ export default function JobLocationMap({ address, area, location }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, borderRadius: 10, borderWidth: 1, borderColor: "#E5E8EB", backgroundColor: "#FFFFFF", padding: 14 },
-  label: { fontSize: 11, color: "#8A93A0" },
-  address: { fontSize: 14, color: "#1D3D47", marginTop: 4 },
-  area: { fontSize: 12, color: "#5A6672", marginTop: 4 },
-  link: { fontSize: 13, color: "#1D3D47", fontWeight: "600", marginTop: 10 },
+  card: { marginTop: 16, borderRadius: 10, borderWidth: 1, borderColor: "#D9E2DE", backgroundColor: "#FFFFFF", padding: 14 },
+  label: { fontSize: 13, color: "#526463" },
+  address: { fontSize: 14, color: "#203333", marginTop: 4 },
+  area: { fontSize: 13, color: "#526463", marginTop: 4 },
+  link: { fontSize: 13, color: "#203333", fontWeight: "600", marginTop: 10 },
 });

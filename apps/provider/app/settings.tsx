@@ -118,7 +118,7 @@ export default function Settings() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Pressable style={styles.backLink} onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" style={styles.backLink} onPress={() => router.back()}>
         <Text style={styles.backLinkText}>← Back</Text>
       </Pressable>
       <Text style={styles.heading}>Settings</Text>
@@ -127,7 +127,7 @@ export default function Settings() {
       {CARE_TYPES.map((careType) => {
         const selected = selectedCareTypes.includes(careType);
         return (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={careType}
             style={[styles.checkRow, selected && styles.checkRowSelected]}
             onPress={() => toggleCareType(careType)}
@@ -169,7 +169,7 @@ export default function Settings() {
       />
       <Text style={styles.hint}>Enter your ID number for reference</Text>
 
-      <Pressable style={[styles.saveButton, saving && styles.buttonDisabled]} onPress={handleSave} disabled={saving}>
+      <Pressable accessibilityRole="button" style={[styles.saveButton, saving && styles.buttonDisabled]} onPress={handleSave} disabled={saving}>
         <Text style={styles.saveText}>{saving ? "Saving..." : "Save Changes"}</Text>
       </Pressable>
 
@@ -187,7 +187,7 @@ export default function Settings() {
           autoComplete="current-password"
           editable={!deleting}
         />
-        <Pressable onPress={handlePasswordReset} disabled={deleting || resettingPassword} style={styles.forgotPassword}>
+        <Pressable accessibilityRole="button" onPress={handlePasswordReset} disabled={deleting || resettingPassword} style={styles.forgotPassword}>
           <Text style={styles.cancelDeleteText}>{resettingPassword ? "Sending reset link..." : "Forgot your password?"}</Text>
         </Pressable>
         {resetMessage ? <Text accessibilityRole="alert" style={styles.resetSuccess}>{resetMessage}</Text> : null}
@@ -195,15 +195,15 @@ export default function Settings() {
         {confirmingDelete ? (
           <View style={styles.confirmBox}>
             <Text style={styles.deleteHint}>This action cannot be undone. Delete your account now?</Text>
-            <Pressable style={[styles.deleteButton, deleting && styles.buttonDisabled]} onPress={handleDeleteAccount} disabled={deleting}>
+            <Pressable accessibilityRole="button" style={[styles.deleteButton, deleting && styles.buttonDisabled]} onPress={handleDeleteAccount} disabled={deleting}>
               {deleting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.deleteButtonText}>Confirm account deletion</Text>}
             </Pressable>
-            <Pressable style={styles.cancelDelete} onPress={() => setConfirmingDelete(false)} disabled={deleting}>
+            <Pressable accessibilityRole="button" style={styles.cancelDelete} onPress={() => setConfirmingDelete(false)} disabled={deleting}>
               <Text style={styles.cancelDeleteText}>Go back</Text>
             </Pressable>
           </View>
         ) : (
-          <Pressable style={styles.deleteButton} onPress={() => { setDeleteError(""); setConfirmingDelete(true); }}>
+          <Pressable accessibilityRole="button" style={styles.deleteButton} onPress={() => { setDeleteError(""); setConfirmingDelete(true); }}>
             <Text style={styles.deleteButtonText}>Continue to delete account</Text>
           </Pressable>
         )}
@@ -213,41 +213,41 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, paddingTop: 60, backgroundColor: "#F7F5F2" },
-  backLink: { marginBottom: 12 },
-  backLinkText: { color: "#1D3D47", fontSize: 14, fontWeight: "600" },
-  heading: { fontSize: 22, fontWeight: "700", color: "#1D3D47", marginBottom: 20 },
-  label: { fontSize: 13, color: "#5A6672", marginBottom: 6, marginTop: 16, fontWeight: "600" },
-  hint: { fontSize: 11, color: "#8A93A0", marginBottom: 8 },
-  input: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
+  container: { flexGrow: 1, padding: 24, paddingTop: 60, backgroundColor: "#FAF7F1" },
+  backLink: { marginBottom: 12, minHeight: 48, justifyContent: "center" },
+  backLinkText: { color: "#203333", fontSize: 14, fontWeight: "600" },
+  heading: { fontSize: 22, fontWeight: "700", color: "#203333", marginBottom: 20 },
+  label: { fontSize: 13, color: "#526463", marginBottom: 6, marginTop: 16, fontWeight: "600" },
+  hint: { fontSize: 13, color: "#526463", marginBottom: 8 },
+  input: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
   forgotPassword: { alignSelf: "flex-start", paddingVertical: 10 },
-  resetSuccess: { color: "#246B45", fontSize: 13, marginTop: 4 },
-  checkRow: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 8, backgroundColor: "#FFFFFF" },
-  checkRowSelected: { borderColor: "#1D3D47", backgroundColor: "#EAF0F2" },
-  checkLabel: { fontSize: 14, color: "#1D3D47" },
+  resetSuccess: { color: "#237A57", fontSize: 13, marginTop: 4 },
+  checkRow: { borderWidth: 1, borderColor: "#D9E2DE", borderRadius: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 8, backgroundColor: "#FFFFFF" },
+  checkRowSelected: { borderColor: "#203333", backgroundColor: "#E3F0EE" },
+  checkLabel: { fontSize: 14, color: "#203333" },
   checkLabelSelected: { fontWeight: "600" },
   kycHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 16 },
   verificationBadge: {
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: "700",
-    color: "#B8860B",
+    color: "#9A5B00",
     textTransform: "uppercase",
-    backgroundColor: "#FFF6E5",
+    backgroundColor: "#FFF4E0",
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 6,
   },
-  verificationBadgeVerified: { color: "#2E7D32", backgroundColor: "#E8F5E9" },
-  saveButton: { backgroundColor: "#1D3D47", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28, marginBottom: 40 },
+  verificationBadgeVerified: { color: "#237A57", backgroundColor: "#E4F2EA" },
+  saveButton: { backgroundColor: "#126B68", paddingVertical: 14, borderRadius: 8, alignItems: "center", marginTop: 28, marginBottom: 40 },
   buttonDisabled: { opacity: 0.6 },
   saveText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
-  deleteSection: { borderTopWidth: 1, borderTopColor: "#E5E8EB", paddingTop: 20, marginTop: 8, marginBottom: 40 },
+  deleteSection: { borderTopWidth: 1, borderTopColor: "#D9E2DE", paddingTop: 20, marginTop: 8, marginBottom: 40 },
   deleteHeading: { fontSize: 17, color: "#8A2929", fontWeight: "700", marginBottom: 8 },
-  deleteHint: { fontSize: 12, color: "#6B5B52", lineHeight: 18, marginBottom: 8 },
+  deleteHint: { fontSize: 13, color: "#6B5B52", lineHeight: 18, marginBottom: 8 },
   deleteError: { color: "#B3261E", fontSize: 13, marginTop: 8 },
-  confirmBox: { backgroundColor: "#FFF6E5", padding: 12, borderRadius: 8, marginTop: 12 },
-  deleteButton: { backgroundColor: "#A52B2B", paddingVertical: 13, borderRadius: 8, alignItems: "center", marginTop: 14 },
+  confirmBox: { backgroundColor: "#FFF4E0", padding: 12, borderRadius: 8, marginTop: 12 },
+  deleteButton: { backgroundColor: "#B3261E", paddingVertical: 13, borderRadius: 8, alignItems: "center", marginTop: 14 },
   deleteButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   cancelDelete: { alignItems: "center", padding: 12, marginTop: 2 },
-  cancelDeleteText: { color: "#1D3D47", fontSize: 14, fontWeight: "600" },
+  cancelDeleteText: { color: "#203333", fontSize: 14, fontWeight: "600" },
 });

@@ -41,11 +41,11 @@ export default function RequestLocationMap({ address, area, location }: Props) {
 }
 
 const styles = StyleSheet.create({
-  card: { marginTop: 16, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: "#E5E8EB" },
+  card: { marginTop: 16, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: "#D9E2DE" },
   map: { height: 150, width: "100%" },
-  fallback: { marginTop: 16, borderRadius: 10, borderWidth: 1, borderColor: "#E5E8EB", backgroundColor: "#FFFFFF", padding: 14 },
-  address: { fontSize: 14, color: "#1D3D47" },
-  area: { fontSize: 12, color: "#5A6672", marginTop: 4 },
-  mapsButton: { minHeight: 48, justifyContent: "center", alignItems: "center", backgroundColor: "#1D3D47", borderRadius: 8, marginTop: 10, paddingHorizontal: 12 },
+  fallback: { marginTop: 16, borderRadius: 10, borderWidth: 1, borderColor: "#D9E2DE", backgroundColor: "#FFFFFF", padding: 14 },
+  address: { fontSize: 14, color: "#203333" },
+  area: { fontSize: 13, color: "#526463", marginTop: 4 },
+  mapsButton: { minHeight: 48, justifyContent: "center", alignItems: "center", backgroundColor: "#126B68", borderRadius: 8, marginTop: 10, paddingHorizontal: 12 },
   mapsButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
 });

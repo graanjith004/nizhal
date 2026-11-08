@@ -64,7 +64,7 @@ export default function DeleteAccount() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Pressable onPress={() => router.back()} style={styles.backLink}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backLink}>
         <Text style={styles.linkText}>← Back</Text>
       </Pressable>
       <Text style={styles.heading}>Delete my account</Text>
@@ -80,7 +80,7 @@ export default function DeleteAccount() {
         autoComplete="current-password"
         editable={!deleting}
       />
-      <Pressable onPress={handlePasswordReset} disabled={deleting || resettingPassword} style={styles.forgotPassword}>
+      <Pressable accessibilityRole="button" onPress={handlePasswordReset} disabled={deleting || resettingPassword} style={styles.forgotPassword}>
         <Text style={styles.linkText}>{resettingPassword ? "Sending reset link..." : "Forgot your password?"}</Text>
       </Pressable>
       {resetMessage ? <Text accessibilityRole="alert" style={styles.success}>{resetMessage}</Text> : null}
@@ -88,15 +88,15 @@ export default function DeleteAccount() {
       {confirming ? (
         <View style={styles.confirmBox}>
           <Text style={styles.confirmText}>This action cannot be undone. Delete your account now?</Text>
-          <Pressable style={[styles.deleteButton, deleting && styles.disabled]} onPress={handleDelete} disabled={deleting}>
+          <Pressable accessibilityRole="button" style={[styles.deleteButton, deleting && styles.disabled]} onPress={handleDelete} disabled={deleting}>
             {deleting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.deleteText}>Confirm account deletion</Text>}
           </Pressable>
-          <Pressable style={styles.cancelButton} onPress={() => setConfirming(false)} disabled={deleting}>
+          <Pressable accessibilityRole="button" style={styles.cancelButton} onPress={() => setConfirming(false)} disabled={deleting}>
             <Text style={styles.linkText}>Go back</Text>
           </Pressable>
         </View>
       ) : (
-        <Pressable style={styles.deleteButton} onPress={() => { setError(""); setConfirming(true); }}>
+        <Pressable accessibilityRole="button" style={styles.deleteButton} onPress={() => { setError(""); setConfirming(true); }}>
           <Text style={styles.deleteText}>Continue to delete account</Text>
         </Pressable>
       )}
@@ -105,19 +105,19 @@ export default function DeleteAccount() {
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, padding: 24, paddingTop: 56, backgroundColor: "#F7F5F2" },
-  backLink: { marginBottom: 18 },
-  linkText: { color: "#1D3D47", fontSize: 14, fontWeight: "600" },
-  heading: { color: "#1D3D47", fontSize: 24, fontWeight: "700", marginBottom: 16 },
-  body: { color: "#5A6672", fontSize: 14, lineHeight: 21, marginBottom: 12 },
-  label: { color: "#1D3D47", fontSize: 13, fontWeight: "600", marginTop: 14, marginBottom: 7 },
-  input: { backgroundColor: "#FFFFFF", borderColor: "#D8DCE1", borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 15 },
+  container: { flexGrow: 1, padding: 24, paddingTop: 56, backgroundColor: "#FAF7F1" },
+  backLink: { marginBottom: 18, minHeight: 48, justifyContent: "center" },
+  linkText: { color: "#203333", fontSize: 14, fontWeight: "600" },
+  heading: { color: "#203333", fontSize: 24, fontWeight: "700", marginBottom: 16 },
+  body: { color: "#526463", fontSize: 14, lineHeight: 21, marginBottom: 12 },
+  label: { color: "#203333", fontSize: 13, fontWeight: "600", marginTop: 14, marginBottom: 7 },
+  input: { backgroundColor: "#FFFFFF", borderColor: "#D9E2DE", borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 15 },
   forgotPassword: { alignSelf: "flex-start", paddingVertical: 10 },
-  success: { color: "#246B45", fontSize: 13, marginTop: 4 },
+  success: { color: "#237A57", fontSize: 13, marginTop: 4 },
   error: { color: "#B3261E", fontSize: 13, marginTop: 10 },
-  confirmBox: { marginTop: 22, padding: 14, backgroundColor: "#FFF6E5", borderRadius: 8 },
+  confirmBox: { marginTop: 22, padding: 14, backgroundColor: "#FFF4E0", borderRadius: 8 },
   confirmText: { color: "#5A3B12", fontSize: 14, lineHeight: 20, marginBottom: 12 },
-  deleteButton: { backgroundColor: "#A52B2B", paddingVertical: 14, paddingHorizontal: 16, borderRadius: 8, alignItems: "center", marginTop: 22 },
+  deleteButton: { backgroundColor: "#B3261E", paddingVertical: 14, paddingHorizontal: 16, borderRadius: 8, alignItems: "center", marginTop: 22 },
   disabled: { opacity: 0.6 },
   deleteText: { color: "#FFFFFF", fontSize: 14, fontWeight: "700" },
   cancelButton: { alignItems: "center", padding: 12, marginTop: 4 },

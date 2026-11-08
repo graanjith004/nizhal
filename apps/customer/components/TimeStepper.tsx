@@ -19,7 +19,7 @@ export default function TimeStepper({ value, onChange }: Props) {
   return (
     <View>
       <View style={styles.row}>
-        <Pressable style={styles.stepButton} onPress={() => onChange(addMinutesToTime(value, -30))}>
+        <Pressable accessibilityRole="button" style={styles.stepButton} onPress={() => onChange(addMinutesToTime(value, -30))}>
           <Text style={styles.stepText}>‹</Text>
         </Pressable>
 
@@ -27,7 +27,7 @@ export default function TimeStepper({ value, onChange }: Props) {
           <Text style={styles.timeText}>{formatTimeDisplay(value)}</Text>
         </View>
 
-        <Pressable style={styles.stepButton} onPress={() => onChange(addMinutesToTime(value, 30))}>
+        <Pressable accessibilityRole="button" style={styles.stepButton} onPress={() => onChange(addMinutesToTime(value, 30))}>
           <Text style={styles.stepText}>›</Text>
         </Pressable>
       </View>
@@ -36,7 +36,7 @@ export default function TimeStepper({ value, onChange }: Props) {
         {quickOptions.map((opt) => {
           const active = opt.time === value;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={opt.label}
               style={[styles.chip, active && styles.chipActive]}
               onPress={() => onChange(opt.time)}
@@ -59,33 +59,33 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     backgroundColor: "#FFFFFF",
     alignItems: "center",
     justifyContent: "center",
   },
-  stepText: { fontSize: 20, color: "#1D3D47", fontWeight: "600" },
+  stepText: { fontSize: 20, color: "#203333", fontWeight: "600" },
   timeBox: {
     flex: 1,
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
     backgroundColor: "#FFFFFF",
     alignItems: "center",
   },
-  timeText: { fontSize: 15, color: "#1D3D47", fontWeight: "600" },
+  timeText: { fontSize: 15, color: "#203333", fontWeight: "600" },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
   chip: {
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 12,
     backgroundColor: "#FFFFFF",
   },
-  chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
-  chipText: { fontSize: 12, color: "#5A6672" },
+  chipActive: { backgroundColor: "#126B68", borderColor: "#203333" },
+  chipText: { fontSize: 13, color: "#526463" },
   chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
 });

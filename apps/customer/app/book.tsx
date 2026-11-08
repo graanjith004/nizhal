@@ -129,7 +129,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
       <Text style={styles.label}>What kind of care is needed?</Text>
       <View style={styles.chipRow}>
         {CARE_TYPES.map((type) => (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={type}
             style={[styles.chip, careType === type && styles.chipActive]}
             onPress={() => setCareType(type)}
@@ -155,7 +155,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
       <Text style={styles.label}>Duration</Text>
       <View style={styles.chipRow}>
         {DURATION_TYPES.map((type) => (
-          <Pressable
+          <Pressable accessibilityRole="button"
             key={type}
             style={[styles.chip, durationType === type && styles.chipActive]}
             onPress={() => selectDurationType(type)}
@@ -251,7 +251,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
   )}
   <Text style={styles.estimateNote}>Final price confirmed by your caregiver</Text>
 </View>
-      <Pressable style={styles.submitButton} onPress={handleSubmit}>
+      <Pressable accessibilityRole="button" style={styles.submitButton} onPress={handleSubmit}>
         <Text style={styles.submitText}>Review Request</Text>
       </Pressable>
     </ScrollView>
@@ -259,31 +259,31 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F5F2" },
+  container: { flex: 1, backgroundColor: "#FAF7F1" },
   heading: {
     fontSize: 22,
     fontWeight: "700",
-    color: "#1D3D47",
+    color: "#203333",
     marginBottom: 20,
   },
-  label: { fontSize: 13, color: "#5A6672", marginBottom: 8, marginTop: 16 },
+  label: { fontSize: 13, color: "#526463", marginBottom: 8, marginTop: 16 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 20,
     paddingVertical: 8,
     paddingHorizontal: 14,
     backgroundColor: "#FFFFFF",
   },
-  chipActive: { backgroundColor: "#1D3D47", borderColor: "#1D3D47" },
-  chipText: { fontSize: 13, color: "#5A6672" },
+  chipActive: { backgroundColor: "#126B68", borderColor: "#203333" },
+  chipText: { fontSize: 13, color: "#526463" },
   chipTextActive: { color: "#FFFFFF", fontWeight: "600" },
-  careTypeDescription: { fontSize: 12, color: "#8A93A0", marginTop: 6, fontStyle: "italic" },
-  safetyAssurance: { fontSize: 12, color: "#2E7D6B", fontWeight: "600", marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: "#E8F5F0", lineHeight: 17 },
+  careTypeDescription: { fontSize: 13, color: "#526463", marginTop: 6, fontStyle: "italic" },
+  safetyAssurance: { fontSize: 13, color: "#126B68", fontWeight: "600", marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: "#E3F0EE", lineHeight: 17 },
   input: {
     borderWidth: 1,
-    borderColor: "#D8DCE1",
+    borderColor: "#D9E2DE",
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
   },
   submitButton: {
-    backgroundColor: "#1D3D47",
+    backgroundColor: "#126B68",
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: "center",
@@ -299,27 +299,27 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
-  durationHint: { fontSize: 11, color: "#8A93A0", marginTop: 6 },
+  durationHint: { fontSize: 13, color: "#526463", marginTop: 6 },
 windowBox: {
   backgroundColor: "#FFFFFF",
   borderRadius: 10,
   padding: 16,
   borderWidth: 1,
-  borderColor: "#E5E8EB",
+  borderColor: "#D9E2DE",
   marginTop: 24,
 },
-windowLabel: { fontSize: 12, color: "#8A93A0" },
-windowText: { fontSize: 14, color: "#1D3D47", marginTop: 4, fontWeight: "600" },
+windowLabel: { fontSize: 13, color: "#526463" },
+windowText: { fontSize: 14, color: "#203333", marginTop: 4, fontWeight: "600" },
 estimateBox: {
   backgroundColor: "#FFFFFF",
   borderRadius: 10,
   padding: 16,
   borderWidth: 1,
-  borderColor: "#E5E8EB",
+  borderColor: "#D9E2DE",
   marginTop: 16,
 },
-estimateLabel: { fontSize: 12, color: "#8A93A0" },
-estimateAmount: { fontSize: 24, fontWeight: "700", color: "#1D3D47", marginTop: 4 },
-estimateSavings: { fontSize: 13, color: "#2E7D32", marginTop: 6, fontWeight: "600" },
-estimateNote: { fontSize: 11, color: "#8A93A0", marginTop: 8 },
+estimateLabel: { fontSize: 13, color: "#526463" },
+estimateAmount: { fontSize: 24, fontWeight: "700", color: "#203333", marginTop: 4 },
+estimateSavings: { fontSize: 13, color: "#237A57", marginTop: 6, fontWeight: "600" },
+estimateNote: { fontSize: 13, color: "#526463", marginTop: 8 },
 });
