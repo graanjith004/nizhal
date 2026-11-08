@@ -535,3 +535,64 @@ describe("ratings", () => {
     await assertFails(getDocs(query(collection(db(OTHER_CUSTOMER), "ratings"), where("fromId", "==", CAREGIVER))));
   });
 });
+
+// ------------------------------------------------- account deletion flow
+// Mirrors deleteCustomerAccount / deleteCaregiverAccount in
+// packages/shared/accountDeletion.ts.
+const ANON_CUSTOMER = {
+  customerName: "Deleted user",
+  customerPhone: "",
+  address: "",
+  notes: "",
+  location: null,
+  customerDeleted: true,
+};
+const ANON_CAREGIVER = { caregiverName: "Deleted caregiver", caregiverPhone: "", caregiverDeleted: true };
+
+describe("account deletion", () => {
+  test("a pending request is cancelled with its openJobs summary (no ghost job), then deleted", async () => {
+    await seedPendingJob();
+    const customerDb = db(CUSTOMER);
+    const batch = writeBatch(customerDb);
+    batch.update(doc(customerDb, "requests", JOB), { status: "cancelled" });
+    batch.delete(doc(customerDb, "openJobs", JOB));
+    await assertSucceeds(batch.commit());
+    const openJob = await assertSucceeds(getDoc(doc(db(CAREGIVER), "openJobs", JOB)));
+    if (openJob.exists()) throw new Error("ghost openJobs doc left behind");
+    await assertSucceeds(deleteDoc(doc(db(CUSTOMER), "requests", JOB)));
+  });
+
+  test("an accepted / in-progress request can't be deleted or anonymized", async () => {
+    for (const status of ["accepted", "in_progress"]) {
+      await seedAcceptedJob(status);
+      await assertFails(deleteDoc(doc(db(CUSTOMER), "requests", JOB)));
+      await assertFails(updateDoc(doc(db(CUSTOMER), "requests", JOB), ANON_CUSTOMER));
+      await assertFails(updateDoc(doc(db(CAREGIVER), "requests", JOB), ANON_CAREGIVER));
+    }
+  });
+
+  test("the customer anonymizes a completed job; the caregiver still sees it without name/phone/address", async () => {
+    await seedAcceptedJob("completed");
+    await assertSucceeds(updateDoc(doc(db(CUSTOMER), "requests", JOB), ANON_CUSTOMER));
+    const snap = await assertSucceeds(getDoc(doc(db(CAREGIVER), "requests", JOB)));
+    const data = snap.data();
+    if (data.customerName !== "Deleted user" || data.customerPhone || data.address || data.location || data.notes) {
+      throw new Error("personal details still present");
+    }
+  });
+
+  test("anonymizing must use the exact erased values and touch nothing else", async () => {
+    await seedAcceptedJob("completed");
+    const ref = doc(db(CUSTOMER), "requests", JOB);
+    await assertFails(updateDoc(ref, { ...ANON_CUSTOMER, customerName: "Someone else" }));
+    await assertFails(updateDoc(ref, { ...ANON_CUSTOMER, estimatedCustomerCost: 1 }));
+    await assertFails(updateDoc(doc(db(OTHER_CUSTOMER), "requests", JOB), ANON_CUSTOMER));
+  });
+
+  test("the caregiver anonymizes their name/phone on a completed job; nobody else can", async () => {
+    await seedAcceptedJob("completed");
+    await assertFails(updateDoc(doc(db(OTHER_CAREGIVER), "requests", JOB), ANON_CAREGIVER));
+    await assertFails(updateDoc(doc(db(CAREGIVER), "requests", JOB), { ...ANON_CAREGIVER, caregiverName: "X" }));
+    await assertSucceeds(updateDoc(doc(db(CAREGIVER), "requests", JOB), ANON_CAREGIVER));
+  });
+});

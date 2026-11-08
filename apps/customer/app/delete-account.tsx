@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { router } from "expo-router";
@@ -6,7 +6,7 @@ import { RootState } from "@/store";
 import { clearUser } from "@/store/userSlice";
 import { setRequestsFromFirestore } from "@/store/requestSlice";
 import { deleteAddress } from "@/store/addressSlice";
-import { authErrorMessage, deleteCustomerAccount } from "@care-connect/shared";
+import { authErrorMessage, deleteCustomerAccount, sendPasswordResetToCurrentUser } from "@care-connect/shared";
 
 export default function DeleteAccount() {
   const dispatch = useDispatch();
@@ -15,7 +15,28 @@ export default function DeleteAccount() {
   const [password, setPassword] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [resettingPassword, setResettingPassword] = useState(false);
   const [error, setError] = useState("");
+  const [resetMessage, setResetMessage] = useState("");
+  const resetInProgress = useRef(false);
+
+  async function handlePasswordReset() {
+    if (resetInProgress.current || deleting) return;
+    resetInProgress.current = true;
+    setResettingPassword(true);
+    setError("");
+    setResetMessage("");
+    try {
+      await sendPasswordResetToCurrentUser();
+      setResetMessage("We've emailed you a link to reset your password. Reset it, then come back here to delete your account.");
+    } catch (err) {
+      console.log("Password reset email failed", err);
+      setError(authErrorMessage(err));
+    } finally {
+      resetInProgress.current = false;
+      setResettingPassword(false);
+    }
+  }
 
   async function handleDelete() {
     if (deleting) return;
@@ -47,8 +68,7 @@ export default function DeleteAccount() {
         <Text style={styles.linkText}>← Back</Text>
       </Pressable>
       <Text style={styles.heading}>Delete my account</Text>
-      <Text style={styles.body}>This permanently deletes your profile and all your requests, including completed ones. A caregiver who worked on one of your requests will no longer see it in their job history or earnings. Ratings are not deleted.</Text>
-      <Text style={styles.body}>You can’t delete your account while you have an active job. Finish or cancel it first.</Text>
+      <Text style={styles.body}>This permanently deletes your profile, your login, and any bookings that were never accepted. Completed bookings stay in the caregiver&apos;s job history, but your name, phone number, address, map pin and notes are removed from them. Ratings stay, without your name. You can&apos;t delete your account while a booking is accepted or in progress.</Text>
       <Text style={styles.label}>Confirm with your password</Text>
       <TextInput
         style={styles.input}
@@ -60,6 +80,10 @@ export default function DeleteAccount() {
         autoComplete="current-password"
         editable={!deleting}
       />
+      <Pressable onPress={handlePasswordReset} disabled={deleting || resettingPassword} style={styles.forgotPassword}>
+        <Text style={styles.linkText}>{resettingPassword ? "Sending reset link..." : "Forgot your password?"}</Text>
+      </Pressable>
+      {resetMessage ? <Text accessibilityRole="alert" style={styles.success}>{resetMessage}</Text> : null}
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
       {confirming ? (
         <View style={styles.confirmBox}>
@@ -88,6 +112,8 @@ const styles = StyleSheet.create({
   body: { color: "#5A6672", fontSize: 14, lineHeight: 21, marginBottom: 12 },
   label: { color: "#1D3D47", fontSize: 13, fontWeight: "600", marginTop: 14, marginBottom: 7 },
   input: { backgroundColor: "#FFFFFF", borderColor: "#D8DCE1", borderWidth: 1, borderRadius: 8, padding: 12, fontSize: 15 },
+  forgotPassword: { alignSelf: "flex-start", paddingVertical: 10 },
+  success: { color: "#246B45", fontSize: 13, marginTop: 4 },
   error: { color: "#B3261E", fontSize: 13, marginTop: 10 },
   confirmBox: { marginTop: 22, padding: 14, backgroundColor: "#FFF6E5", borderRadius: 8 },
   confirmText: { color: "#5A3B12", fontSize: 14, lineHeight: 20, marginBottom: 12 },

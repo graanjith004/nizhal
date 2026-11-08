@@ -1,25 +1,38 @@
 rules_version = '2';
 
-// Paste this into Firebase Console -> Storage -> Rules (project:
-// care-app-bd8e4) and click Publish. There's no Firebase CLI set up in this
-// repo, so this file isn't deployed automatically -- it's kept here for
-// version control and review, and applied by hand in the console.
+// Deployed with the Firebase CLI (firebase.json "storage"):
+//   npx firebase deploy --only storage -P test   (care-app-bd8e4)
+//   npx firebase deploy --only storage -P prod   (careconnect-prod-ed63b)
+// Covered by tests/storage.rules.test.mjs (`npm run test:rules`).
 //
-// Depends on the same real Firebase Auth uid as firestore.rules (see that
-// file's header). Without it, request.auth is always null and these rules
-// would deny everything (safe, but useless) or have to be left wide open.
-//
-// Upload path (confirmed from uploadVerificationDocument in
-// packages/shared/firestore.ts): caregivers/{caregiverId}/{kind}-{timestamp}.{ext}
-// -- e.g. caregivers/abc123/selfie-1697000000000.jpg
+// Upload path (uploadVerificationDocument in packages/shared/firestore.ts):
+//   caregivers/{caregiverId}/{kind}-{timestamp}.{ext}
+//   e.g. caregivers/abc123/photo-1697000000000.jpeg
+// Limits match packages/shared/uploadLimits.ts (the app checks first so the
+// caregiver gets a friendly message instead of a rules error).
 service firebase.storage {
   match /b/{bucket}/o {
     match /caregivers/{caregiverId}/{fileName} {
-      // Only the caregiver themself can upload or read their own KYC
-      // documents (selfie photo, intro video, government ID). No one else --
-      // not even other caregivers -- has any reason to read this path, since
-      // nothing customer-facing links to it directly.
-      allow read, write: if request.auth != null && request.auth.uid == caregiverId;
+      function isOwner() {
+        return request.auth != null && request.auth.uid == caregiverId;
+      }
+
+      // Only the caregiver themself can read or delete their own KYC files
+      // (selfie, intro video, government ID). The team reviews them in the
+      // console, which bypasses these rules.
+      allow read, delete: if isOwner();
+
+      // Uploads: images up to 5 MB, the intro video up to 30 MB, and only
+      // the file names / content types the app produces.
+      allow create, update: if isOwner()
+        && (
+          (fileName.matches('(photo|governmentProof)-[0-9]+[.](jpeg|jpg|png|webp|heic|heif)')
+            && request.resource.contentType.matches('image/(jpeg|jpg|png|webp|heic|heif)')
+            && request.resource.size <= 5 * 1024 * 1024)
+          || (fileName.matches('video-[0-9]+[.](mp4|quicktime|3gpp|webm)')
+            && request.resource.contentType.matches('video/(mp4|quicktime|3gpp|webm)')
+            && request.resource.size <= 30 * 1024 * 1024)
+        );
     }
   }
 }

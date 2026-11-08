@@ -6,6 +6,8 @@ export * from "./firestore";
 export * from "./geo";
 export * from "./auth";
 export * from "./accountDeletion";
+export * from "./accountDeletionPolicy";
 export * from "./notifications";
+export * from "./uploadLimits";
 export { db } from "./firebaseConfig";
 export { APP_ENV } from "./firebaseEnv";

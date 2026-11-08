@@ -125,6 +125,21 @@ service cloud.firestore {
         && resource.data.ownerId == request.auth.uid
         && resource.data.status in ["cancelled", "completed"];
 
+      // Account deletion: the customer scrubs their personal details from a
+      // finished booking the caregiver keeps in job history / earnings. Only
+      // these fields, and only to these exact "erased" values.
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status in ["cancelled", "completed"]
+        && changedKeys().hasOnly([
+             "customerName", "customerPhone", "address", "notes", "location", "customerDeleted"])
+        && request.resource.data.customerDeleted == true
+        && request.resource.data.customerName == "Deleted user"
+        && request.resource.data.customerPhone == ""
+        && request.resource.data.address == ""
+        && request.resource.data.notes == ""
+        && request.resource.data.get("location", null) == null;
+
       // Caregiver accepts an open job: only while it's pending and
       // unclaimed, only by a verified + online caregiver, only assigning it
       // to themselves with their own profile name/phone, and only together
@@ -159,6 +174,16 @@ service cloud.firestore {
         && request.resource.data.cancellationReason is string
         && request.resource.data.cancellationReason.size() > 0
         && request.resource.data.cancellationReason.size() <= 500;
+
+      // Account deletion: the caregiver scrubs their name/phone from finished
+      // jobs the customer keeps in their booking history.
+      allow update: if signedIn()
+        && resource.data.get("caregiverId", null) == request.auth.uid
+        && resource.data.status in ["cancelled", "completed"]
+        && changedKeys().hasOnly(["caregiverName", "caregiverPhone", "caregiverDeleted"])
+        && request.resource.data.caregiverDeleted == true
+        && request.resource.data.caregiverName == "Deleted caregiver"
+        && request.resource.data.caregiverPhone == "";
     }
 
     // -------------------------------------------------------------- ratings

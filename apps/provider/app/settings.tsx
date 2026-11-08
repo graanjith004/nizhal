@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import { router } from "expo-router";
@@ -11,6 +11,7 @@ import {
   updateCaregiverProfile,
   authErrorMessage,
   deleteCaregiverAccount,
+  sendPasswordResetToCurrentUser,
 } from "@care-connect/shared";
 import VerificationUploads from "@/components/VerificationUploads";
 
@@ -38,6 +39,9 @@ export default function Settings() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [resettingPassword, setResettingPassword] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
+  const resetInProgress = useRef(false);
 
   function toggleCareType(careType: string) {
     setSelectedCareTypes((prev) =>
@@ -91,6 +95,24 @@ export default function Settings() {
       setDeleteError(err instanceof Error && !(err as Error & { code?: string }).code ? err.message : authErrorMessage(err));
     } finally {
       setDeleting(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    if (resetInProgress.current || deleting) return;
+    resetInProgress.current = true;
+    setResettingPassword(true);
+    setDeleteError("");
+    setResetMessage("");
+    try {
+      await sendPasswordResetToCurrentUser();
+      setResetMessage("We've emailed you a link to reset your password. Reset it, then come back here to delete your account.");
+    } catch (err) {
+      console.log("Password reset email failed", err);
+      setDeleteError(authErrorMessage(err));
+    } finally {
+      resetInProgress.current = false;
+      setResettingPassword(false);
     }
   }
 
@@ -153,7 +175,7 @@ export default function Settings() {
 
       <View style={styles.deleteSection}>
         <Text style={styles.deleteHeading}>Delete my account</Text>
-        <Text style={styles.deleteHint}>This permanently deletes your caregiver profile and your government ID, selfie and video files. Customers you worked for keep their own booking records, which still show your name and phone number. Ratings are not deleted. You can’t delete your account while you have an active job.</Text>
+        <Text style={styles.deleteHint}>This permanently deletes your caregiver profile, your ID, selfie and intro video files, and your login. Jobs you completed stay in the customer&apos;s history, but your name and phone number are removed from them. Ratings stay, without your name. You can&apos;t delete your account while a job is active.</Text>
         <Text style={styles.label}>Confirm with your password</Text>
         <TextInput
           style={styles.input}
@@ -165,6 +187,10 @@ export default function Settings() {
           autoComplete="current-password"
           editable={!deleting}
         />
+        <Pressable onPress={handlePasswordReset} disabled={deleting || resettingPassword} style={styles.forgotPassword}>
+          <Text style={styles.cancelDeleteText}>{resettingPassword ? "Sending reset link..." : "Forgot your password?"}</Text>
+        </Pressable>
+        {resetMessage ? <Text accessibilityRole="alert" style={styles.resetSuccess}>{resetMessage}</Text> : null}
         {deleteError ? <Text accessibilityRole="alert" style={styles.deleteError}>{deleteError}</Text> : null}
         {confirmingDelete ? (
           <View style={styles.confirmBox}>
@@ -194,6 +220,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, color: "#5A6672", marginBottom: 6, marginTop: 16, fontWeight: "600" },
   hint: { fontSize: 11, color: "#8A93A0", marginBottom: 8 },
   input: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 10, paddingHorizontal: 12, fontSize: 15, backgroundColor: "#FFFFFF" },
+  forgotPassword: { alignSelf: "flex-start", paddingVertical: 10 },
+  resetSuccess: { color: "#246B45", fontSize: 13, marginTop: 4 },
   checkRow: { borderWidth: 1, borderColor: "#D8DCE1", borderRadius: 8, paddingVertical: 12, paddingHorizontal: 14, marginTop: 8, backgroundColor: "#FFFFFF" },
   checkRowSelected: { borderColor: "#1D3D47", backgroundColor: "#EAF0F2" },
   checkLabel: { fontSize: 14, color: "#1D3D47" },

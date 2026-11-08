@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import * as ImagePicker from "expo-image-picker";
 import { RootState } from "@/store";
 import { setCaregiverProfile } from "@/store/caregiverSlice";
-import { uploadVerificationDocument, type VerificationDocument } from "@care-connect/shared";
+import { uploadTooLargeMessage, uploadVerificationDocument, type VerificationDocument } from "@care-connect/shared";
 
 // The three mandatory verification uploads (live selfie, 1-minute intro
 // video, government ID). Shared by the signup flow (app/verify.tsx, step 2
@@ -42,6 +42,11 @@ export default function VerificationUploads() {
   }
 
   async function upload(kind: VerificationDocument, asset: ImagePicker.ImagePickerAsset) {
+    const tooLarge = uploadTooLargeMessage(kind === "video" ? "video" : "image", asset.fileSize);
+    if (tooLarge) {
+      Alert.alert("File too large", tooLarge);
+      return;
+    }
     setUploading(kind);
     try {
       const mimeType = asset.mimeType ?? (asset.type === "video" ? "video/mp4" : "image/jpeg");
