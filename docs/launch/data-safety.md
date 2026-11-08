@@ -22,7 +22,7 @@ These answers are based on the code and the resolved Android configuration. I ch
 |---|---|
 | Does the app collect or share any of the required user data types? | Yes |
 | Is all user data encrypted in transit? | Yes. All traffic goes to Firebase and Expo over HTTPS. |
-| Do you provide a way for users to request that their data is deleted? | **Not yet.** There's no in-app deletion and no deletion web page. Both are required before you submit (see STATUS.md). |
+| Do you provide a way for users to request that their data is deleted? | **Yes.** In the app (customer: Home → Delete my account; provider: Settings → Delete my account) and on the web at `https://careconnect-prod-ed63b.web.app/account-deletion` (email request, works without the app). Use that URL in the Play Console "Delete account URL" field. |
 | Data shared with third parties? | No. Firebase, Expo push and Google Maps act as **service providers**. Sharing with the other person on a booking is something the user starts and expects, so it's exempt from "sharing". |
 
 ## Customer app: data collected
@@ -59,6 +59,5 @@ Not collected by either app: financial or payment info, contacts, SMS or call lo
 ## Before you submit
 
 - Confirm the final permission list from the real build, because library manifests add some permissions only at build time: `aapt dump permissions <app>.aab`, or open the AAB in Android Studio → Merged Manifest.
-- Build the account-deletion flow (in the app and on the web) and change the deletion answer to "Yes".
 - If you add Crashlytics or Sentry later, add "Crash logs" and "Diagnostics".
 - Make sure the privacy policy URL you enter in Play Console is the hosted `privacy.html` (see STATUS.md, hosting).

@@ -24,7 +24,7 @@ You cannot delete your account while you have an active job; finish or cancel it
 
 ## If you cannot open the app
 
-Email [Contact Email] from the email address on your CareConnect account. Include whether you use the customer or Provider app and ask us to delete your account. We may ask you to verify that you own the account before we act. We aim to respond within [response time, e.g. 30] days.
+Email raanjith004@gmail.com from the email address on your CareConnect account. Include whether you use the customer or Provider app and ask us to delete your account. We may ask you to verify that you own the account before we act. We aim to respond within 30 days.
 
 If you forgot your password, use **Forgot your password?** on the delete screen, or email us using the request path above. This page works even if you have uninstalled the app.
 

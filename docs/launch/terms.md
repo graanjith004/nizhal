@@ -1,8 +1,8 @@
 # CareConnect Terms of Service
 
-**Effective date:** [Effective Date]
+**Effective date:** 9 November 2026
 
-These terms apply to the CareConnect app, the CareConnect Provider app and related services in Chennai, India. "CareConnect", "we" and "us" means **[Owner Name]**. "Customer" means someone who books care. "Caregiver" means someone who offers care through the Provider app.
+These terms apply to the CareConnect app, the CareConnect Provider app and related services in Chennai, India. "CareConnect", "we" and "us" means **Raanjith G**. "Customer" means someone who books care. "Caregiver" means someone who offers care through the Provider app.
 
 1. **What CareConnect is.** CareConnect connects customers with independent caregivers for companion care, medication support and appointment support. We are not a hospital, medical provider, ambulance, employer or care agency, and we don't provide care ourselves. Our team approves each caregiver before they can accept bookings, based on the documents they submit. That approval is not a guarantee of their qualifications, licensing, experience or conduct.
 
@@ -22,7 +22,7 @@ These terms apply to the CareConnect app, the CareConnect Provider app and relat
 
 7. **Ratings.** After a completed job, each side can leave one rating of 1–5 stars with an optional comment. Ratings must be honest, and must not contain abuse, personal information or health details. We may remove ratings that break these terms.
 
-8. **What you must not do.** Harassment, threats, discrimination, exploitation, sexual misconduct, theft, impersonation, unsafe or unlawful services, misusing someone's personal data, arranging bookings outside CareConnect to avoid its terms, fraud, or interfering with the apps or their security. Report problems to [Contact Email]. In an emergency, call 112.
+8. **What you must not do.** Harassment, threats, discrimination, exploitation, sexual misconduct, theft, impersonation, unsafe or unlawful services, misusing someone's personal data, arranging bookings outside CareConnect to avoid its terms, fraud, or interfering with the apps or their security. Report problems to raanjith004@gmail.com. In an emergency, call 112.
 
 9. **Suspension and closing your account.** You can stop using CareConnect at any time and ask us to delete your account, as described in the Privacy Policy. We may restrict or close an account for safety, during an investigation, or to comply with the law. Obligations from before closure still apply.
 
@@ -34,4 +34,4 @@ These terms apply to the CareConnect app, the CareConnect Provider app and relat
 
 13. **Law and disputes.** These terms are governed by the laws of India. The courts in Chennai, Tamil Nadu have jurisdiction, subject to any rights you have under law.
 
-**Contact:** [Owner Name], [Address], [Contact Email]
+**Contact:** Raanjith G, Chennai, Tamil Nadu, India, raanjith004@gmail.com

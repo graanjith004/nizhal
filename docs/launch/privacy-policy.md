@@ -1,14 +1,14 @@
 # CareConnect Privacy Policy
 
-**Effective date:** [Effective Date]
+**Effective date:** 9 November 2026
 
 This policy covers the CareConnect app (`com.careconnect.customer`), the CareConnect Provider app (`com.careconnect.provider`) and the related services we run in Chennai, India. It explains what personal data we collect, why, who sees it, how long we keep it, and the rights you have under India's Digital Personal Data Protection Act, 2023 (DPDP Act).
 
 ## 1. Who we are
 
-**[Owner Name]** ("CareConnect", "we", "us") is the Data Fiduciary for the personal data described here.
+**Raanjith G** ("CareConnect", "we", "us") is the Data Fiduciary for the personal data described here.
 
-**Grievance Officer:** [Grievance Officer Name], [Contact Email], [Address]
+**Grievance Officer:** Raanjith G, raanjith004@gmail.com, Chennai, Tamil Nadu, India
 
 CareConnect is a platform that connects families with independent caregivers. We are not a medical provider or an emergency service.
 
@@ -70,6 +70,7 @@ Neither app uses location in the background. You can turn location permission of
 ## 6. How long we keep it
 
 - **Account and profile:** until you ask us to delete your account. We delete or de-identify it within 30 days of that request, unless we must keep something for a legal reason or an open dispute.
+- **When you delete your account in the app** (or at https://careconnect-prod-ed63b.web.app/account-deletion): your profile, login, push-notification token and, for caregivers, your selfie, intro video and ID files are deleted straight away. Bookings that were never accepted are deleted. Completed bookings stay with the other person on the booking, but your name, phone number, address, map pin and notes are removed from them. Ratings stay; they hold only the stars, a short comment and an internal account ID, not your name or phone.
 - **Bookings, care notes and map pins:** for as long as the booking is active and up to 90 days after it ends.
 - **Caregiver verification documents:** until 90 days after the caregiver's account is closed.
 - **Booking and earnings records:** as long as accounting and legal obligations require.
@@ -86,7 +87,7 @@ Under the DPDP Act you can:
 - nominate someone to exercise these rights for you if you die or become incapacitated;
 - raise a grievance with our Grievance Officer. If you're not satisfied with our response, you can complain to the Data Protection Board of India.
 
-To use any of these rights, email [Contact Email] from the email address on your account, or use [account deletion link]. We may need to confirm it's you. We aim to respond within [response time, e.g. 30] days.
+To use any of these rights, email raanjith004@gmail.com from the email address on your account, or use https://careconnect-prod-ed63b.web.app/account-deletion. We may need to confirm it's you. We aim to respond within 30 days.
 
 ## 8. Security
 
@@ -102,4 +103,4 @@ If we change this policy, we'll post the new version with a new effective date. 
 
 ## 11. Contact
 
-[Owner Name], [Address], [Contact Email]
+Raanjith G, Chennai, Tamil Nadu, India, raanjith004@gmail.com
