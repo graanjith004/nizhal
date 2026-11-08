@@ -68,6 +68,11 @@ service cloud.firestore {
       allow update: if isSelf(uid)
         && (!("verificationStatus" in changedKeys())
             || request.resource.data.verificationStatus == "pending");
+
+      // Account deletion (Play policy): a caregiver can erase their own
+      // profile. The app refuses while a job is still active (rules can't
+      // query other documents for that); nobody else can delete it.
+      allow delete: if isSelf(uid);
     }
 
     // ------------------------------------------------------------- requests

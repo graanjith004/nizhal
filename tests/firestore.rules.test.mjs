@@ -159,6 +159,12 @@ describe("users/{uid}", () => {
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), "users", CUSTOMER)));
   });
 
+  test("a customer can delete their own profile, nobody else can", async () => {
+    await seed({ [`users/${CUSTOMER}`]: { name: "Alice", phone: "9876543210" } });
+    await assertFails(deleteDoc(doc(db(OTHER_CUSTOMER), "users", CUSTOMER)));
+    await assertSucceeds(deleteDoc(doc(db(CUSTOMER), "users", CUSTOMER)));
+  });
+
   test("a customer can't write someone else's profile", async () => {
     await assertFails(setDoc(doc(db(OTHER_CUSTOMER), "users", CUSTOMER), { name: "Mallory", phone: "1" }));
   });
@@ -195,6 +201,16 @@ describe("caregivers/{uid}", () => {
 
   test("a caregiver can go online/offline", async () => {
     await assertSucceeds(updateDoc(doc(db(CAREGIVER), "caregivers", CAREGIVER), { isOnline: false }));
+  });
+
+  test("a caregiver can delete their own profile (account deletion)", async () => {
+    await assertSucceeds(deleteDoc(doc(db(CAREGIVER), "caregivers", CAREGIVER)));
+  });
+
+  test("nobody can delete another caregiver's profile", async () => {
+    await assertFails(deleteDoc(doc(db(OTHER_CAREGIVER), "caregivers", CAREGIVER)));
+    await assertFails(deleteDoc(doc(db(CUSTOMER), "caregivers", CAREGIVER)));
+    await assertFails(deleteDoc(doc(env.unauthenticatedContext().firestore(), "caregivers", CAREGIVER)));
   });
 
   test("nobody can read another caregiver's profile (ID number, KYC)", async () => {
