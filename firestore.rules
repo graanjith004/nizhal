@@ -17,6 +17,7 @@ rules_version = '2';
 //                     phone, name, notes or exact pin) -- any verified,
 //                     online caregiver. This is what fixes the old leak
 //                     where browsing caregivers could read full bookings.
+//   ratings/{id}      star ratings after a completed job -- see that block
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -153,6 +154,54 @@ service cloud.firestore {
         && request.resource.data.cancellationReason is string
         && request.resource.data.cancellationReason.size() > 0
         && request.resource.data.cancellationReason.size() <= 500;
+    }
+
+    // -------------------------------------------------------------- ratings
+    // One rating per side per completed job (id = "{requestId}_{role}"),
+    // written by submitRating() in packages/shared/ratings.ts and never
+    // edited afterwards. role is who wrote it: "customer" rates the
+    // caregiver, "caregiver" rates the customer.
+    match /ratings/{ratingId} {
+
+      // Each side sees every rating it gave or received. Reviews customers
+      // wrote about caregivers are also readable by any signed-in user, so a
+      // customer can see the average of the caregiver who accepted their
+      // booking (subscribeToCaregiverReviews queries role == "customer").
+      // Ratings caregivers write about customers stay private to the two
+      // people on that job. resource == null lets submitRating's transaction
+      // check that no rating exists yet; a missing doc reveals nothing.
+      allow read: if signedIn()
+        && (resource == null
+          || resource.data.fromId == request.auth.uid
+          || resource.data.toId == request.auth.uid
+          || resource.data.role == "customer");
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+             "requestId", "fromId", "toId", "role", "stars", "comment", "createdAt"])
+        && request.resource.data.keys().hasAll([
+             "requestId", "fromId", "toId", "role", "stars", "comment", "createdAt"])
+        && ratingId == request.resource.data.requestId + "_" + request.resource.data.role
+        && request.resource.data.fromId == request.auth.uid
+        && request.resource.data.fromId != request.resource.data.toId
+        && request.resource.data.stars is int
+        && request.resource.data.stars >= 1
+        && request.resource.data.stars <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 300
+        && request.resource.data.createdAt == request.time
+        && exists(requestPath(request.resource.data.requestId))
+        && get(requestPath(request.resource.data.requestId)).data.status == "completed"
+        && (
+          (request.resource.data.role == "customer"
+            && get(requestPath(request.resource.data.requestId)).data.ownerId == request.auth.uid
+            && get(requestPath(request.resource.data.requestId)).data.get("caregiverId", null) == request.resource.data.toId)
+          || (request.resource.data.role == "caregiver"
+            && get(requestPath(request.resource.data.requestId)).data.get("caregiverId", null) == request.auth.uid
+            && get(requestPath(request.resource.data.requestId)).data.ownerId == request.resource.data.toId)
+        );
+
+      allow update, delete: if false;
     }
 
     // ------------------------------------------------------------- openJobs

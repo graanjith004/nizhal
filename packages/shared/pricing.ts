@@ -19,7 +19,7 @@ export const CARE_TYPES_REQUIRING_VERIFICATION = ["Companion Care"];
 
 // Customer-facing safety promise, shown on Book/Edit under the description.
 export const CARE_TYPE_SAFETY_ASSURANCE: Record<string, string> = {
-  "Companion Care": "🛡️ Safe & trusted: all companions are highly validated by our team with government support. For your security, only approved caregivers can visit your home.",
+  "Companion Care": "🛡️ Safe & trusted: every companion submits a photo, intro video and government ID, and only caregivers our team has approved can accept bookings.",
 };
 
 // Caregiver-facing view of each care type, shown in the Provider app so a

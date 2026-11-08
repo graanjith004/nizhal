@@ -51,3 +51,6 @@ firestore-debug.log
 
 # local server logs
 *.log
+
+# generated from docs/launch by scripts/build-legal-pages.mjs
+hosting/public/

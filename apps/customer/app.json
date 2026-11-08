@@ -9,10 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.careconnect.customer",
-      "config": {
-        "googleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
-      }
+      "bundleIdentifier": "com.careconnect.customer"
     },
     "android": {
       "adaptiveIcon": {
@@ -22,12 +19,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.careconnect.customer",
-      "config": {
-        "googleMaps": {
-          "apiKey": "YOUR_GOOGLE_MAPS_API_KEY"
-        }
-      }
+      "package": "com.careconnect.customer"
     },
     "web": {
       "output": "static",
@@ -53,7 +45,9 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "CareConnect uses your location to pin the exact address where care is needed, so your caregiver can find you."
+          "locationWhenInUsePermission": "CareConnect uses your location to pin the exact address where care is needed, so your caregiver can find you.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
       "expo-status-bar",

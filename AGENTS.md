@@ -9,6 +9,14 @@ Instructions for coding agents (Codex, Claude Code, etc.). `CLAUDE.md` just impo
 - Never commit secrets (`.env*.local`, keystores, service-account JSON). The Firebase **web** config in `packages/shared/firebaseEnv.ts` is public by design. Security comes from Auth plus the rules files, not from hiding those values.
 - Expo has changed a lot between versions. This project is on **Expo SDK 57**. Check the versioned docs at https://docs.expo.dev/versions/v57.0.0/ before using any Expo API.
 
+## Orchestrator / Codex workflow (applies to Claude and Codex equally)
+
+- **Docs:** the separate files in `docs/launch/` (indexed by `docs/launch/INDEX.md`) are the only official versions of launch documents. Never create a duplicate, copy, or "consolidated" version elsewhere (`CARECONNECT_WORK_CONSOLIDATED.md` is not an official source). Edit the Markdown in `docs/launch/`, never generated HTML.
+- **Branches:** Codex works only on its own branch `codex/<task>` and never commits to `main` or to Claude's branch. Claude reviews and merges. Nothing merges to `main` without the Head's (Raanjith's) explicit "approved".
+- **Forbidden for Codex:** `firestore.rules`, any `app.json`, and any file Claude is editing for the same task (the task brief lists allowed and forbidden files; stay inside it).
+- **Never** publish, submit to Play Console, spend money, or delete files without the Head's explicit yes.
+- **Done criteria for every task:** `npx tsc --noEmit` (both apps), lint, and `npm test` pass, plus the task-specific checks in the brief.
+
 ## What this is
 
 CareConnect is a home-care booking marketplace (India, prices in ₹). It has two apps on one Firebase backend:

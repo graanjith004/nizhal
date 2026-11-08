@@ -15,7 +15,12 @@
     "dev:web": "concurrently -k -n customer,provider -c cyan,magenta \"npm:customer:web\" \"npm:provider:web\"",
     "customer:prod": "cross-env EXPO_PUBLIC_APP_ENV=production npm run start --workspace customer -- --port 8081 --clear",
     "provider:prod": "cross-env EXPO_PUBLIC_APP_ENV=production npm run start --workspace provider -- --port 8082 --clear",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-careconnect \"node --test tests/firestore.rules.test.mjs\"",
+    "test": "node --test \"tests/unit/**/*.test.ts\"",
+    "typecheck": "npm run typecheck --workspace customer && npm run typecheck --workspace provider",
+    "lint": "npm run lint --workspace customer && npm run lint --workspace provider",
+    "build:legal": "node scripts/build-legal-pages.mjs",
+    "deploy:legal": "firebase deploy --only hosting -P prod",
+    "test:rules":"firebase emulators:exec --only firestore --project demo-careconnect \"node --test tests/firestore.rules.test.mjs\"",
     "deploy:rules:test": "firebase deploy --only firestore:rules,storage -P test",
     "deploy:rules:prod": "firebase deploy --only firestore:rules,storage -P prod"
   },
@@ -23,6 +28,7 @@
     "@firebase/rules-unit-testing": "^5.0.2",
     "concurrently": "^10.0.5",
     "cross-env": "^7.0.3",
-    "firebase-tools": "^15.34.0"
+    "firebase-tools": "^15.34.0",
+    "marked": "^15.0.12"
   }
 }

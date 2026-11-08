@@ -7,6 +7,13 @@ import type { ConfigContext, ExpoConfig } from "expo/config";
 // never be mistaken for it.
 const IS_PRODUCTION = process.env.EXPO_PUBLIC_APP_ENV === "production";
 
+// Google Maps key for the native map views. Never commit it: set
+// GOOGLE_MAPS_API_KEY as an EAS environment variable (and in your shell for
+// local dev builds). Expo Go has its own key, so it isn't needed there.
+// Restrict the key in Google Cloud to both package ids this config produces
+// (com.careconnect.<app> and com.careconnect.<app>.test) plus their SHA-1s.
+const GOOGLE_MAPS_API_KEY = process.env.GOOGLE_MAPS_API_KEY;
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: IS_PRODUCTION ? config.name! : `${config.name} (Test)`,
@@ -14,10 +21,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ios: {
     ...config.ios,
     bundleIdentifier: IS_PRODUCTION ? config.ios?.bundleIdentifier : `${config.ios?.bundleIdentifier}.test`,
+    ...(GOOGLE_MAPS_API_KEY && { config: { ...config.ios?.config, googleMapsApiKey: GOOGLE_MAPS_API_KEY } }),
   },
   android: {
     ...config.android,
     package: IS_PRODUCTION ? config.android?.package : `${config.android?.package}.test`,
+    ...(GOOGLE_MAPS_API_KEY && {
+      config: { ...config.android?.config, googleMaps: { apiKey: GOOGLE_MAPS_API_KEY } },
+    }),
   },
   extra: {
     ...config.extra,

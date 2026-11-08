@@ -22,6 +22,7 @@ import {
   getDocs,
   query,
   runTransaction,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -432,5 +433,89 @@ describe("customer adds hours to a booking", () => {
     await seedAcceptedJob("accepted");
     await assertFails(updateDoc(doc(db(CAREGIVER), "requests", JOB), { extraHours: 2, estimatedCustomerCost: 960 }));
     await assertFails(updateDoc(doc(db(OTHER_CUSTOMER), "requests", JOB), { extraHours: 2, estimatedCustomerCost: 960 }));
+  });
+});
+
+describe("ratings", () => {
+  // The same transaction submitRating() runs in packages/shared/ratings.ts.
+  function rate(uid, { role, toId, stars = 5, comment = "Kind and on time", id } = {}) {
+    const firestore = db(uid);
+    const ratingRef = doc(firestore, "ratings", id ?? `${JOB}_${role}`);
+    return runTransaction(firestore, async (tx) => {
+      await tx.get(ratingRef);
+      await tx.get(doc(firestore, "requests", JOB));
+      tx.set(ratingRef, { requestId: JOB, fromId: uid, toId, role, stars, comment, createdAt: serverTimestamp() });
+    });
+  }
+
+  const customerRatesCaregiver = (opts = {}) => rate(CUSTOMER, { role: "customer", toId: CAREGIVER, ...opts });
+  const caregiverRatesCustomer = (opts = {}) => rate(CAREGIVER, { role: "caregiver", toId: CUSTOMER, ...opts });
+
+  test("each side can rate the other once the job is completed", async () => {
+    await seedAcceptedJob("completed");
+    await assertSucceeds(customerRatesCaregiver());
+    await assertSucceeds(caregiverRatesCustomer());
+  });
+
+  test("nobody can rate a job that isn't completed", async () => {
+    await seedAcceptedJob("in_progress");
+    await assertFails(customerRatesCaregiver());
+    await assertFails(caregiverRatesCustomer());
+  });
+
+  test("a rating can't be submitted twice, edited or deleted", async () => {
+    await seedAcceptedJob("completed");
+    await assertSucceeds(customerRatesCaregiver());
+    await assertFails(customerRatesCaregiver({ stars: 1 }));
+    await assertFails(updateDoc(doc(db(CUSTOMER), "ratings", `${JOB}_customer`), { stars: 1 }));
+    await assertFails(deleteDoc(doc(db(CUSTOMER), "ratings", `${JOB}_customer`)));
+  });
+
+  test("only people on the job can rate it, and only each other", async () => {
+    await seedAcceptedJob("completed");
+    await assertFails(rate(OTHER_CUSTOMER, { role: "customer", toId: CAREGIVER }));
+    await assertFails(rate(OTHER_CAREGIVER, { role: "caregiver", toId: CUSTOMER }));
+    await assertFails(customerRatesCaregiver({ toId: OTHER_CAREGIVER }));
+    await assertFails(caregiverRatesCustomer({ role: "customer" }));
+  });
+
+  test("stars must be 1-5 and comments at most 300 characters", async () => {
+    await seedAcceptedJob("completed");
+    await assertFails(customerRatesCaregiver({ stars: 0 }));
+    await assertFails(customerRatesCaregiver({ stars: 6 }));
+    await assertFails(customerRatesCaregiver({ comment: "x".repeat(301) }));
+  });
+
+  test("any signed-in user can read customers' reviews of a caregiver", async () => {
+    await seedAcceptedJob("completed");
+    await assertSucceeds(customerRatesCaregiver());
+    const reviews = query(
+      collection(db(OTHER_CUSTOMER), "ratings"),
+      where("toId", "==", CAREGIVER),
+      where("role", "==", "customer"),
+    );
+    await assertSucceeds(getDocs(reviews));
+  });
+
+  test("a caregiver's rating of a customer stays private to the two of them", async () => {
+    await seedAcceptedJob("completed");
+    await assertSucceeds(caregiverRatesCustomer());
+    const ref = `ratings/${JOB}_caregiver`;
+    await assertSucceeds(getDoc(doc(db(CUSTOMER), ref)));
+    await assertSucceeds(getDoc(doc(db(CAREGIVER), ref)));
+    await assertFails(getDoc(doc(db(OTHER_CUSTOMER), ref)));
+    await assertFails(getDoc(doc(db(OTHER_CAREGIVER), ref)));
+  });
+
+  test("each side can list the ratings they gave and received", async () => {
+    await seedAcceptedJob("completed");
+    await assertSucceeds(customerRatesCaregiver());
+    await assertSucceeds(caregiverRatesCustomer());
+    for (const uid of [CUSTOMER, CAREGIVER]) {
+      await assertSucceeds(getDocs(query(collection(db(uid), "ratings"), where("toId", "==", uid))));
+      await assertSucceeds(getDocs(query(collection(db(uid), "ratings"), where("fromId", "==", uid))));
+    }
+    // Asking for someone else's ratings without the role filter is refused.
+    await assertFails(getDocs(query(collection(db(OTHER_CUSTOMER), "ratings"), where("fromId", "==", CAREGIVER))));
   });
 });

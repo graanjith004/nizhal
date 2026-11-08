@@ -123,6 +123,26 @@ export function subscribeToRatingsFor(
   };
 }
 
+// Reviews customers wrote about one caregiver -- what a customer's app needs
+// to show that caregiver's average. subscribeToRatingsFor(caregiverId) can't
+// be used from the customer side: it also asks for ratings the caregiver
+// gave other customers, which firestore.rules keeps private, so Firestore
+// rejects the whole query. The role filter here is what lets the rules
+// allow it.
+export function subscribeToCaregiverReviews(
+  caregiverId: string,
+  onChange: (ratings: Rating[]) => void,
+  onError?: (error: Error) => void,
+): Unsubscribe {
+  if (!caregiverId.trim()) return () => undefined;
+
+  return onSnapshot(
+    query(collection(db, "ratings"), where("toId", "==", caregiverId), where("role", "==", "customer")),
+    (snapshot) => onChange(snapshot.docs.map((entry) => toRating(entry.id, entry.data()))),
+    (error) => onError?.(error),
+  );
+}
+
 export function averageRating(ratings: Rating[]): number | null {
   const total = ratings.reduce((sum, rating) => sum + rating.stars, 0);
   return ratings.length ? total / ratings.length : null;

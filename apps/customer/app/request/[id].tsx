@@ -8,6 +8,7 @@ import {
   averageRating,
   submitRating,
   subscribeToRatingsFor,
+  subscribeToCaregiverReviews,
   type Rating,
   type CareRequestStatus,
 } from "@care-connect/shared";
@@ -54,7 +55,7 @@ export default function RequestDetail() {
   useEffect(() => {
     const caregiverId = request?.caregiverId;
     if (!caregiverId) return;
-    return subscribeToRatingsFor(caregiverId, (ratings) => setCaregiverRatings({ userId: caregiverId, ratings }));
+    return subscribeToCaregiverReviews(caregiverId, (ratings) => setCaregiverRatings({ userId: caregiverId, ratings }));
   }, [request?.caregiverId]);
 
   const ownRating = useMemo(
