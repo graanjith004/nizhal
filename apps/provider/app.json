@@ -64,6 +64,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": false
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "acd707a4-1836-4213-9998-622a9cd1bc29"
+      }
+    },
+    "owner": "raanjith"
   }
 }
