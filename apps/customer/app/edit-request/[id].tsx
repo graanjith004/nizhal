@@ -56,6 +56,7 @@ export default function EditRequest() {
   const [startTime, setStartTime] = useState(request?.startTime ?? defaultStartTime());
   const [repeatWeekly, setRepeatWeekly] = useState(request?.repeatWeekly ?? false);
   const [address, setAddress] = useState(request?.address ?? "");
+  const [area, setArea] = useState(request?.area ?? "");
   const [location, setLocation] = useState<LatLng | null>(request?.location ?? null);
   const [notes, setNotes] = useState(request?.notes ?? "");
   const estimate = calculateEstimate(careType, durationType, durationValue);
@@ -82,12 +83,17 @@ export default function EditRequest() {
       setError("Please enter the address where care is needed.");
       return;
     }
+    const cleanArea = sanitizeFreeText(area, FIELD_LIMITS.area);
+    if (!cleanArea) {
+      setError("Please enter your area or locality (e.g. Adyar).");
+      return;
+    }
     const cleanNotes = sanitizeFreeText(notes, FIELD_LIMITS.notes);
     setError("");
     setSubmitting(true);
 
     const changes = { careType, durationType, durationValue, startDate, startTime, repeatWeekly,
-      address: cleanAddress, location, notes: cleanNotes,
+      address: cleanAddress, area: cleanArea, location, notes: cleanNotes,
     estimatedCustomerCost: estimate.estimatedCustomerCost, };
 
     dispatch(updateRequest({ id: request!.id, changes }));
@@ -168,7 +174,7 @@ export default function EditRequest() {
       <View style={styles.toggleRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.toggleLabel}>Repeat weekly</Text>
-          <Text style={styles.toggleSubtext}>For ongoing care needs — we'll set this up as a recurring request</Text>
+          <Text style={styles.toggleSubtext}>For ongoing care needs — we&apos;ll set this up as a recurring request</Text>
         </View>
         <Switch value={repeatWeekly} onValueChange={setRepeatWeekly} />
       </View>
@@ -194,8 +200,16 @@ export default function EditRequest() {
         multiline
       />
 
+      <Text style={styles.label}>Area / locality (caregivers see only this until they accept)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. Adyar, Chennai"
+        value={area}
+        onChangeText={setArea}
+      />
+
       <Text style={styles.label}>Pin the exact location (optional, but helps your caregiver find you)</Text>
-      <LocationPicker value={location} onChange={setLocation} />
+      <LocationPicker value={location} onChange={setLocation} address={address} />
       {error ? <Text style={styles.errorText}> {error}</Text> : null}
 
       <Text style={styles.label}>Notes (optional)</Text>

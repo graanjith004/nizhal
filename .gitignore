@@ -47,3 +47,7 @@ node_modules._delete_me_/
 expo-debug.log
 expo-web*.log
 error.txt
+firestore-debug.log
+
+# local server logs
+*.log

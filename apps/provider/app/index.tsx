@@ -1,17 +1,58 @@
-import { View, Text, StyleSheet, Pressable } from "react-native";
-import { Link } from "expo-router";
+import { useEffect, useState } from "react";
+import { View, Text, StyleSheet, Pressable, ActivityIndicator } from "react-native";
+import { Link, router } from "expo-router";
+import { useDispatch } from "react-redux";
+import { setCaregiver } from "@/store/caregiverSlice";
+import { waitForAuthReady, getCaregiverFromFirestore, hasAllVerificationDocuments } from "@care-connect/shared";
 
 export default function Welcome() {
+  const dispatch = useDispatch();
+  const [checking, setChecking] = useState(true);
+
+  // Firebase keeps the caregiver signed in across restarts, but Redux
+  // doesn't persist -- so on launch, reload the profile for a restored
+  // session and skip ahead. The rest of the profile (online status,
+  // verification) arrives via useSyncJobs' live profile listener.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const user = await waitForAuthReady();
+        const profile = user ? await getCaregiverFromFirestore(user.uid) : null;
+        if (!cancelled && profile) {
+          dispatch(setCaregiver({
+            id: profile.id,
+            name: profile.name,
+            phone: profile.phone,
+            careTypesOffered: profile.careTypesOffered,
+          }));
+          router.replace(hasAllVerificationDocuments(profile) ? "/home" : "/verify");
+          return;
+        }
+      } catch (err) {
+        console.log("Welcome: session restore failed", err);
+      }
+      if (!cancelled) setChecking(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [dispatch]);
+
   return (
     <View style={styles.container}>
       <Text style={styles.title}>CareConnect Provider</Text>
       <Text style={styles.subtitle}>Find caregiving jobs near you and get paid for the care you give.</Text>
 
-      <Link href="/signup" asChild>
-        <Pressable style={styles.button}>
-          <Text style={styles.buttonText}>Get Started</Text>
-        </Pressable>
-      </Link>
+      {checking ? (
+        <ActivityIndicator />
+      ) : (
+        <Link href="/signup" asChild>
+          <Pressable style={styles.button}>
+            <Text style={styles.buttonText}>Get Started</Text>
+          </Pressable>
+        </Link>
+      )}
     </View>
   );
 }

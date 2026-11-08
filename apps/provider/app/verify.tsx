@@ -7,9 +7,11 @@ import VerificationUploads, { useVerificationProgress } from "@/components/Verif
 // no skip: signup.tsx routes here whenever any of the three is missing.
 export default function Verify() {
   const { complete, done } = useVerificationProgress();
+  // TEMPORARY testing bypass (dev builds only). Remove before release.
+  const canFinish = complete || __DEV__;
 
   function handleFinish() {
-    if (!complete) {
+    if (!canFinish) {
       Alert.alert("Almost there", `Please upload all 3 documents to continue (${done} of 3 done).`);
       return;
     }
@@ -26,8 +28,8 @@ export default function Verify() {
 
       <VerificationUploads />
 
-      <Pressable style={[styles.button, !complete && styles.buttonDisabled]} onPress={handleFinish}>
-        <Text style={styles.buttonText}>{complete ? "Finish sign-up" : `Upload all 3 to continue (${done}/3)`}</Text>
+      <Pressable style={[styles.button, !canFinish && styles.buttonDisabled]} onPress={handleFinish}>
+        <Text style={styles.buttonText}>{canFinish ? "Finish sign-up" : `Upload all 3 to continue (${done}/3)`}</Text>
       </Pressable>
     </ScrollView>
   );

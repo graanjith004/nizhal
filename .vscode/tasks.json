@@ -1,0 +1,30 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Customer app (8081)",
+      "type": "shell",
+      "command": "npx expo start -c --port 8081",
+      "options": { "cwd": "${workspaceFolder}/apps/customer" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "group": "expo" }
+    },
+    {
+      "label": "Provider app (8082)",
+      "type": "shell",
+      "command": "npx expo start -c --port 8082",
+      "options": { "cwd": "${workspaceFolder}/apps/provider" },
+      "isBackground": true,
+      "problemMatcher": [],
+      "presentation": { "panel": "dedicated", "group": "expo" }
+    },
+    {
+      "label": "Start both apps",
+      "dependsOn": ["Customer app (8081)", "Provider app (8082)"],
+      "dependsOrder": "parallel",
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    }
+  ]
+}

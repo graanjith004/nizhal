@@ -29,16 +29,18 @@ export type CareRequest = {
   startTime: string;
   repeatWeekly: boolean;
   address: string;
+  // Coarse locality (e.g. "Adyar") -- the only part of the address shown
+  // to caregivers browsing openJobs before they accept. Optional because
+  // requests created before this field existed won't have it.
+  area?: string;
   // Optional on purpose: requests created before this field existed (or
   // where the customer's device denied location permission) won't have
   // it. Every screen that reads this must handle it being missing rather
   // than assuming a pin always exists.
   location?: GeoPoint | null;
   // Denormalized contact info, captured at write time rather than joined
-  // from a separate users/caregivers collection at read time -- this app
-  // has no "users" collection at all yet (dummy local auth only), so this
-  // is the simplest way for the two sides of a job to actually reach each
-  // other. customerName/customerPhone are set once, when the request is
+  // from users/caregivers at read time -- neither side can read the other's
+  // profile doc, so this is how the two sides of a job reach each other. customerName/customerPhone are set once, when the request is
   // created. caregiverName/caregiverPhone are set once, inside the same
   // transaction that accepts the job (see acceptRequest in firestore.ts) --
   // both are optional since older requests, or a job nobody has accepted
@@ -48,7 +50,12 @@ export type CareRequest = {
   caregiverName?: string | null;
   caregiverPhone?: string | null;
   notes: string;
+  // Total price: the original booking plus every extension (see extraHours).
   estimatedCustomerCost: number;
+  // Hours the customer added after booking, during or after the job. Stored
+  // apart from durationValue so the original booking stays as it was placed.
+  // Missing on older requests, which means 0.
+  extraHours?: number;
   status: CareRequestStatus;
   // Set only when status is "cancelled" and the caregiver was the one who
   // cancelled (as opposed to the customer cancelling from their own app,
@@ -81,4 +88,28 @@ export type Caregiver = {
   videoUrl?: string | null; // Caregiver's 1-minute intro video
   governmentProofUrl?: string | null; // Government ID/Aadhaar document
   emergencyContactPhone?: string | null;
+};
+
+// Customer profile, users/{uid}. Only that customer can read or write it.
+export type UserProfile = {
+  id: string;
+  name: string;
+  phone: string;
+};
+
+// Redacted summary of a still-open request, openJobs/{requestId}. This is
+// all a caregiver can see before accepting -- no address, phone, name,
+// notes, or exact pin. approxLocation is rounded to ~1 km so "X km away"
+// still works on job cards.
+export type OpenJob = {
+  id: string;
+  careType: string;
+  durationType: string;
+  durationValue: string;
+  startDate: string;
+  startTime: string;
+  repeatWeekly: boolean;
+  area: string;
+  approxLocation: GeoPoint | null;
+  estimatedCustomerCost: number;
 };

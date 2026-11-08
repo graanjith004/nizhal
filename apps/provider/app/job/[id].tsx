@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import JobLocationMap from "@/components/JobLocationMap";
 import { router, useLocalSearchParams } from "expo-router";
 import { useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
+import { googleMapsDirectionsUrl, uberDropoffUrl } from "@/utils/navigation";
 import {
   type CareRequestStatus,
   acceptRequest,
@@ -13,8 +14,12 @@ import {
   startJob,
   completeRequest,
   cancelAcceptedJob,
+  openJobToPreview,
   distanceKm,
   calculateCaregiverEarnings,
+  submitRating,
+  subscribeToRatingsFor,
+  type Rating,
 } from "@care-connect/shared";
 
 const STATUS_LABELS: Record<CareRequestStatus, string> = {
@@ -49,8 +54,20 @@ export default function JobDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [showCancelForm, setShowCancelForm] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
+  const [myRatings, setMyRatings] = useState<Rating[]>([]);
+  const [stars, setStars] = useState(0);
+  const [comment, setComment] = useState("");
 
-  const job = [...available, ...mine].find((r) => r.id === id);
+  useEffect(() => {
+    if (!caregiverId) return;
+    return subscribeToRatingsFor(caregiverId, setMyRatings);
+  }, [caregiverId]);
+
+  // An open job is only the redacted openJobs summary (area, no address,
+  // notes or contact) until this caregiver accepts it and it moves to mine.
+  const mineJob = mine.find((r) => r.id === id);
+  const openJob = available.find((r) => r.id === id);
+  const job = mineJob ?? (openJob ? openJobToPreview(openJob) : undefined);
 
   if (!job) {
     return (
@@ -61,6 +78,7 @@ export default function JobDetail() {
   }
 
   const isMine = job.caregiverId === caregiverId;
+  const ownRating = myRatings.find((rating) => rating.requestId === job.id && rating.role === "caregiver");
   const canAccept = job.status === "pending" && !job.caregiverId;
   const nextStep = isMine ? NEXT_STEP[job.status] : undefined;
   const canCancel = isMine && CANCELLABLE_STATUSES.includes(job.status);
@@ -131,6 +149,22 @@ export default function JobDetail() {
     }
   }
 
+  async function handleSubmitRating() {
+    if (stars < 1) {
+      Alert.alert("Choose a rating", "Tap a star to rate your customer.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await submitRating({ requestId: job!.id, fromId: caregiverId, toId: job!.ownerId, role: "caregiver", stars, comment });
+      Alert.alert("Thanks for your feedback", "Your rating has been saved.");
+    } catch (err) {
+      Alert.alert("Couldn't submit rating", err instanceof Error ? err.message : "Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   function handleSOS() {
     if (!emergencyContactPhone) {
       Alert.alert(
@@ -150,8 +184,9 @@ export default function JobDetail() {
   }
 
   const hasSchedule = !!(job.startDate && job.startTime);
+  const extraHours = job.extraHours ?? 0;
   const { endDate, endTime } = hasSchedule
-    ? computeEndDateTime(job.startDate, job.startTime, job.durationType, job.durationValue)
+    ? computeEndDateTime(job.startDate, job.startTime, job.durationType, job.durationValue, extraHours)
     : { endDate: "", endTime: "" };
 
   return (
@@ -171,8 +206,11 @@ export default function JobDetail() {
             <Row label="End (estimated)" value={`${formatDateDisplay(endDate)} at ${formatTimeDisplay(endTime)}`} />
           </>
         )}
+        {extraHours > 0 && (
+          <Row label="Added time" value={`+${extraHours} hour${extraHours > 1 ? "s" : ""} (customer extended)`} />
+        )}
         <Row label="Repeats" value={job.repeatWeekly ? "Every week" : "One-time"} />
-        <Row label="Address" value={job.address} />
+        {isMine ? <Row label="Address" value={job.address} /> : job.area ? <Row label="Area" value={job.area} /> : null}
         {km !== null && <Row label="Distance" value={km < 1 ? "< 1 km" : `${km.toFixed(1)} km`} />}
         <Row label="You'll earn" value={`₹${earnings.toLocaleString("en-IN")}`} />
         {job.notes ? <Row label="Notes" value={job.notes} /> : null}
@@ -183,39 +221,32 @@ export default function JobDetail() {
 
       {canAccept && (
         <Text style={styles.mapLocked}>
-          The map and directions unlock once you accept this job.
+          The address, notes, map and directions unlock once you accept this job.
         </Text>
       )}
 
-      {showMap && job.location ? (
-        <View style={styles.mapCard}>
-          <MapView
-            style={styles.map}
-            region={{
-              latitude: job.location.latitude,
-              longitude: job.location.longitude,
-              latitudeDelta: 0.01,
-              longitudeDelta: 0.01,
-            }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            pitchEnabled={false}
-          >
-            <Marker coordinate={job.location} />
-          </MapView>
-          <Pressable
-            style={styles.directionsButton}
-            onPress={() => {
-              const { latitude, longitude } = job.location!;
-              Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`);
-            }}
-          >
-            <Text style={styles.directionsText}>Get Directions</Text>
+      {showMap && (
+        <View style={styles.addressBox}>
+          <Text style={styles.addressLabel}>Customer address (tap and hold to copy)</Text>
+          <Text style={styles.addressValue} selectable>{job.address}</Text>
+        </View>
+      )}
+
+      {showMap && <JobLocationMap address={job.address} location={job.location} />}
+
+      {showMap && (
+        <View style={styles.navButtons}>
+          <Pressable style={styles.navButton} onPress={() => Linking.openURL(googleMapsDirectionsUrl(job))}>
+            <Text style={styles.navButtonText}>Google Maps</Text>
+          </Pressable>
+          <Pressable style={[styles.navButton, styles.navButtonUber]} onPress={() => Linking.openURL(uberDropoffUrl(job))}>
+            <Text style={styles.navButtonText}>Uber</Text>
           </Pressable>
         </View>
-      ) : showMap ? (
-        <Text style={styles.noLocation}>No exact location was pinned for this job — use the address above.</Text>
-      ) : null}
+      )}
+      {showMap && (
+        <Text style={styles.rapidoNote}>For Rapido, copy the address above and paste it into the Rapido app.</Text>
+      )}
 
       {isMine && (
         <View style={styles.customerCard}>
@@ -230,6 +261,29 @@ export default function JobDetail() {
             </Pressable>
           ) : (
             <Text style={styles.customerSubtext}>No phone number on file for this request</Text>
+          )}
+        </View>
+      )}
+
+      {isMine && job.status === "completed" && (
+        <View style={styles.ratingCard}>
+          <Text style={styles.customerLabel}>Rate your customer</Text>
+          {ownRating ? (
+            <Text style={styles.ratingSummary}>You rated this customer {"★".repeat(ownRating.stars)}</Text>
+          ) : (
+            <>
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <Pressable key={value} accessibilityRole="button" accessibilityLabel={`${value} stars`} onPress={() => setStars(value)}>
+                    <Text style={styles.star}>{value <= stars ? "★" : "☆"}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <TextInput style={styles.cancelInput} placeholder="Optional comment" value={comment} onChangeText={(value) => setComment(value.slice(0, 300))} maxLength={300} multiline />
+              <Pressable style={[styles.acceptButton, submitting && styles.buttonDisabled]} onPress={handleSubmitRating} disabled={submitting}>
+                <Text style={styles.acceptText}>{submitting ? "Submitting..." : "Submit rating"}</Text>
+              </Pressable>
+            </>
           )}
         </View>
       )}
@@ -310,10 +364,14 @@ const styles = StyleSheet.create({
   heading: { fontSize: 22, fontWeight: "700", color: "#1D3D47" },
   status: { fontSize: 12, color: "#B8860B", fontWeight: "600", marginBottom: 20, marginTop: 4 },
   card: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 16, borderWidth: 1, borderColor: "#E5E8EB" },
-  mapCard: { marginTop: 16, borderRadius: 10, overflow: "hidden", borderWidth: 1, borderColor: "#E5E8EB" },
-  map: { height: 150, width: "100%" },
-  directionsButton: { backgroundColor: "#1D3D47", paddingVertical: 10, alignItems: "center" },
-  directionsText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
+  addressBox: { marginTop: 16, backgroundColor: "#FFFFFF", borderRadius: 10, padding: 12, borderWidth: 1, borderColor: "#E5E8EB" },
+  addressLabel: { fontSize: 12, color: "#8A93A0" },
+  addressValue: { fontSize: 15, color: "#1D3D47", marginTop: 4 },
+  navButtons: { flexDirection: "row", gap: 10, marginTop: 12 },
+  navButton: { flex: 1, backgroundColor: "#1D3D47", paddingVertical: 12, borderRadius: 8, alignItems: "center" },
+  navButtonUber: { backgroundColor: "#000000" },
+  navButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
+  rapidoNote: { fontSize: 12, color: "#8A93A0", marginTop: 8, fontStyle: "italic" },
   mapLocked: { fontSize: 12, color: "#8A93A0", marginTop: 16, fontStyle: "italic", textAlign: "center" },
   noLocation: { fontSize: 12, color: "#8A93A0", marginTop: 16, fontStyle: "italic" },
   customerCard: {
@@ -326,6 +384,10 @@ const styles = StyleSheet.create({
   },
   customerLabel: { fontSize: 12, color: "#8A93A0" },
   customerName: { fontSize: 16, fontWeight: "700", color: "#1D3D47", marginTop: 4, marginBottom: 10 },
+  ratingCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 16, marginTop: 16, borderWidth: 1, borderColor: "#E5E8EB" },
+  ratingSummary: { fontSize: 13, color: "#5A6672", marginTop: 6 },
+  starsRow: { flexDirection: "row", gap: 8, marginVertical: 10 },
+  star: { fontSize: 30, color: "#B8860B" },
   customerSubtext: { fontSize: 12, color: "#8A93A0" },
   callButton: { backgroundColor: "#2E7D32", paddingVertical: 10, borderRadius: 8, alignItems: "center" },
   callButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },

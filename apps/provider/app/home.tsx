@@ -10,6 +10,8 @@ import {
   type CareRequest,
   type CareRequestStatus,
   setCaregiverOnlineStatus,
+  signOutUser,
+  openJobToPreview,
   distanceKm,
   calculateCaregiverEarnings,
 } from "@care-connect/shared";
@@ -35,6 +37,7 @@ export default function Home() {
   const careTypesOffered = useSelector((state: RootState) => state.caregiver.careTypesOffered);
   const isOnline = useSelector((state: RootState) => state.caregiver.isOnline);
   const currentLocation = useSelector((state: RootState) => state.caregiver.currentLocation);
+  const verificationStatus = useSelector((state: RootState) => state.caregiver.verificationStatus);
   const available = useSelector((state: RootState) => state.jobs.available);
   const mine = useSelector((state: RootState) => state.jobs.mine);
   const dispatch = useDispatch();
@@ -46,7 +49,7 @@ export default function Home() {
   // showing every pending job regardless of care type would just be noise
   // (and could invite someone to accept work they're not set up to do).
   const visibleAvailable = useMemo(
-    () => available.filter((r) => careTypesOffered.includes(r.careType)),
+    () => available.filter((r) => careTypesOffered.includes(r.careType)).map(openJobToPreview),
     [available, careTypesOffered],
   );
 
@@ -153,7 +156,15 @@ export default function Home() {
         </View>
       )}
 
-      {tab === "available" && !isOnline ? (
+      {tab === "available" && verificationStatus !== "verified" ? (
+        <View style={styles.offlineNotice}>
+          <Text style={styles.offlineNoticeText}>
+            {verificationStatus === "pending"
+              ? "Your documents are under review. Jobs will appear here once our team approves your profile."
+              : "Upload your photo, intro video and government ID in Settings to get verified and start seeing jobs."}
+          </Text>
+        </View>
+      ) : tab === "available" && !isOnline ? (
         <View style={styles.offlineNotice}>
           <Text style={styles.offlineNoticeText}>You are offline. Go online above to see available jobs.</Text>
         </View>
@@ -179,7 +190,7 @@ export default function Home() {
                     <Text style={styles.cardEarnings}>₹{earnings.toLocaleString("en-IN")}</Text>
                   </View>
                   <Text style={styles.cardMeta}>
-                    {item.durationValue} {item.durationType.toLowerCase()} — {item.address}
+                    {item.durationValue} {item.durationType.toLowerCase()} — {item.address || item.area}
                   </Text>
                   {km !== null && <Text style={styles.cardDistance}>{km < 1 ? "< 1 km away" : `${km.toFixed(1)} km away`}</Text>}
                   {!!(item.startDate && item.startTime) && (
@@ -196,17 +207,16 @@ export default function Home() {
         />
       )}
 
-      {__DEV__ && (
-        <Pressable
-          style={styles.resetButton}
-          onPress={() => {
-            dispatch(clearCaregiver());
-            router.replace("/");
-          }}
-        >
-          <Text style={styles.resetText}>Reset App (dev only)</Text>
-        </Pressable>
-      )}
+      <Pressable
+        style={styles.resetButton}
+        onPress={async () => {
+          await signOutUser().catch((err) => console.log("Sign out failed:", err));
+          dispatch(clearCaregiver());
+          router.replace("/");
+        }}
+      >
+        <Text style={styles.resetText}>Sign out</Text>
+      </Pressable>
     </View>
   );
 }

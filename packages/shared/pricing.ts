@@ -73,7 +73,26 @@ export const DURATION_CONFIG: Record<string, { hoursPerUnit: number; discount: n
   Months: { hoursPerUnit: 24 * 30, discount: 0.7 },
 };
 
+// Hourly bookings: a 4-hour package at a fixed price, then a flat rate for
+// each extra hour. Applies to every care type.
+export const HOURS_PACKAGE = { hours: 4, price: 300 };
+export const EXTRA_HOUR_RATE = 80;
+
+// Cost of extra hours added to a booking after it was placed (during or
+// after the job). Added on top of the original booking's price.
+export function calculateExtensionCost(extraHours: number): number {
+  return Math.round(extraHours * EXTRA_HOUR_RATE);
+}
+
 export function calculateEstimate(careType: string, durationType: string, durationValue: string) {
+  if (durationType === "Hours") {
+    const hours = parseFloat(durationValue) || 0;
+    const price = hours <= HOURS_PACKAGE.hours
+      ? HOURS_PACKAGE.price
+      : HOURS_PACKAGE.price + calculateExtensionCost(hours - HOURS_PACKAGE.hours);
+    return { estimatedCustomerCost: price, fullPrice: price, savings: 0, discountPercent: 0 };
+  }
+
   const hourlyRate = HOURLY_RATES[careType] ?? 0;
   const config = DURATION_CONFIG[durationType] ?? DURATION_CONFIG.Hours;
   const units = parseFloat(durationValue) || 0;

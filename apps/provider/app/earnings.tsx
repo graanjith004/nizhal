@@ -1,13 +1,23 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import { router } from "expo-router";
 import { RootState } from "@/store";
 import { formatDateDisplay, todayISO, addDaysISO } from "@/utils/date";
-import { calculateCaregiverEarnings, type CareRequest } from "@care-connect/shared";
+import { averageRating, calculateCaregiverEarnings, subscribeToRatingsFor, type CareRequest, type Rating } from "@care-connect/shared";
 
 export default function Earnings() {
   const mine = useSelector((state: RootState) => state.jobs.mine);
+  const caregiverId = useSelector((state: RootState) => state.caregiver.id);
+  const [ratings, setRatings] = useState<Rating[]>([]);
+
+  useEffect(() => {
+    if (!caregiverId) return;
+    return subscribeToRatingsFor(caregiverId, setRatings);
+  }, [caregiverId]);
+  const receivedRatingAverage = averageRating(
+    ratings.filter((rating) => rating.toId === caregiverId && rating.role === "customer"),
+  );
 
   const completed = useMemo(
     () => mine.filter((r) => r.status === "completed").sort((a, b) => (a.startDate < b.startDate ? 1 : -1)),
@@ -41,6 +51,12 @@ export default function Earnings() {
         <Text style={styles.backLinkText}>← Back</Text>
       </Pressable>
       <Text style={styles.heading}>Earnings</Text>
+      <View style={styles.ratingCard}>
+        <Text style={styles.ratingLabel}>Your average rating</Text>
+        <Text style={styles.ratingValue}>
+          {receivedRatingAverage === null ? "No ratings yet" : `★ ${receivedRatingAverage.toFixed(1)} / 5`}
+        </Text>
+      </View>
 
       {activeJob && (
         <View style={styles.activeCard}>
@@ -95,6 +111,9 @@ const styles = StyleSheet.create({
   backLink: { marginBottom: 12 },
   backLinkText: { color: "#1D3D47", fontSize: 14, fontWeight: "600" },
   heading: { fontSize: 22, fontWeight: "700", color: "#1D3D47", marginBottom: 16 },
+  ratingCard: { backgroundColor: "#FFFFFF", borderRadius: 10, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: "#E5E8EB" },
+  ratingLabel: { fontSize: 12, color: "#8A93A0" },
+  ratingValue: { fontSize: 18, fontWeight: "700", color: "#B8860B", marginTop: 4 },
   activeCard: { backgroundColor: "#1D3D47", borderRadius: 10, padding: 16, marginBottom: 16 },
   activeLabel: { fontSize: 12, color: "#D8DCE1" },
   activeAmount: { fontSize: 26, fontWeight: "700", color: "#FFFFFF", marginTop: 4 },

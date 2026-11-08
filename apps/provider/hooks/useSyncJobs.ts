@@ -2,21 +2,25 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store";
 import { setAvailableJobs, setMyJobs, clearJobs } from "@/store/jobsSlice";
-import { subscribeToAvailableRequests, subscribeToCaregiverJobs } from "@care-connect/shared";
+import { setCaregiverProfile } from "@/store/caregiverSlice";
+import { subscribeToOpenJobs, subscribeToCaregiverJobs, subscribeToCaregiverProfile } from "@care-connect/shared";
 
-// Keeps both Provider job lists in sync with Firestore in real time.
+// Keeps the Provider app in sync with Firestore in real time, once a
+// caregiver is signed in:
+//   - their own profile, so a verification approval made by the team in
+//     the console shows up without signing out and back in;
+//   - jobs already tied to this caregiver's id (accepted, in progress, ...);
+//   - the openJobs board -- only while verified AND online, because the
+//     rules reject that listener otherwise (and an offline caregiver has
+//     no use for it).
 //
-// Runs two listeners in parallel once a caregiver is signed in: one for
-// every still-pending job (so a caregiver sees new requests the instant a
-// customer books), and one for jobs already tied to this caregiver's id
-// (so an "Accept" from this device, or a "Complete" from a second device
-// signed into the same caregiver, shows up immediately here too).
-//
-// Both listeners are torn down on sign-out or unmount, and re-subscribed
-// if the caregiver id changes.
+// Listeners are torn down on sign-out or unmount, and re-subscribed when
+// the caregiver id or their verified/online state changes.
 export function useSyncJobs() {
   const dispatch = useDispatch();
   const caregiverId = useSelector((state: RootState) => state.caregiver.id);
+  const isOnline = useSelector((state: RootState) => state.caregiver.isOnline);
+  const isVerified = useSelector((state: RootState) => state.caregiver.verificationStatus === "verified");
 
   useEffect(() => {
     if (!caregiverId) {
@@ -24,9 +28,19 @@ export function useSyncJobs() {
       return;
     }
 
-    const unsubscribeAvailable = subscribeToAvailableRequests(
-      (requests) => dispatch(setAvailableJobs(requests)),
-      (error) => console.log("useSyncJobs: available listener error", error),
+    const unsubscribeProfile = subscribeToCaregiverProfile(
+      caregiverId,
+      (profile) => {
+        if (!profile) return;
+        dispatch(setCaregiverProfile({
+          isOnline: profile.isOnline ?? false,
+          verificationStatus: profile.verificationStatus,
+          photoUrl: profile.photoUrl ?? null,
+          videoUrl: profile.videoUrl ?? null,
+          governmentProofUrl: profile.governmentProofUrl ?? null,
+        }));
+      },
+      (error) => console.log("useSyncJobs: profile listener error", error),
     );
 
     const unsubscribeMine = subscribeToCaregiverJobs(
@@ -36,8 +50,22 @@ export function useSyncJobs() {
     );
 
     return () => {
-      unsubscribeAvailable();
+      unsubscribeProfile();
       unsubscribeMine();
     };
   }, [caregiverId, dispatch]);
+
+  useEffect(() => {
+    if (!caregiverId || !isOnline || !isVerified) {
+      dispatch(setAvailableJobs([]));
+      return;
+    }
+
+    const unsubscribeOpen = subscribeToOpenJobs(
+      (jobs) => dispatch(setAvailableJobs(jobs)),
+      (error) => console.log("useSyncJobs: open jobs listener error", error),
+    );
+
+    return () => unsubscribeOpen();
+  }, [caregiverId, isOnline, isVerified, dispatch]);
 }

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -21,6 +21,8 @@ import {
   computeEndDateTime,
   formatDateDisplay,
   formatTimeDisplay,
+  MIN_BOOKING_HOURS,
+  minDurationValue,
 } from "@/utils/date";
 import DateStepper from "@/components/DateStepper";
 import TimeStepper from "@/components/TimeStepper";
@@ -38,8 +40,21 @@ export default function Book() {
   const [durationValue, setDurationValue] = useState("1");
   const [startDate, setStartDate] = useState(todayISO());
   const [startTime, setStartTime] = useState(nowTime());
+  // Until the customer picks a time themselves, the arrival time follows the
+  // clock, so it never shows a stale time from when the page was opened.
+  const [timeChosen, setTimeChosen] = useState(false);
+  useEffect(() => {
+    if (timeChosen) return;
+    const id = setInterval(() => setStartTime(nowTime()), 30_000);
+    return () => clearInterval(id);
+  }, [timeChosen]);
+  function handleTimeChange(next: string) {
+    setTimeChosen(true);
+    setStartTime(next);
+  }
   const [repeatWeekly, setRepeatWeekly] = useState(false);
   const [address, setAddress] = useState("");
+  const [area, setArea] = useState("");
   const [location, setLocation] = useState<LatLng | null>(null);
   const [notes, setNotes] = useState("");
   const CARE_TYPES = ["Companion Care", "Medication Support", "Appointment Support"];
@@ -48,8 +63,22 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
   const estimate = calculateEstimate(careType, durationType, durationValue);
   const { endDate, endTime } = computeEndDateTime(startDate, startTime, durationType, durationValue);
 
+  // The duration can never be below the minimum: switching unit raises a
+  // smaller number to the minimum, and leaving the field does the same.
+  function raiseToMinimum(type: string, value: string): string {
+    const min = minDurationValue(type);
+    return String(Math.max(parseInt(value, 10) || 0, min));
+  }
+
+  function selectDurationType(type: string) {
+    setDurationType(type);
+    setDurationValue((current) => raiseToMinimum(type, current));
+  }
+
   function handleSubmit() {
-    if (!isValidDurationValue(durationValue)) {
+    const duration = raiseToMinimum(durationType, durationValue);
+    setDurationValue(duration);
+    if (!isValidDurationValue(duration)) {
       Alert.alert(
         "Invalid duration",
         "Please enter a whole number between 1 and 999.",
@@ -64,17 +93,26 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
       );
       return;
     }
+    const cleanArea = sanitizeFreeText(area, FIELD_LIMITS.area);
+    if (!cleanArea) {
+      Alert.alert(
+        "Missing info",
+        "Please enter your area or locality (e.g. Adyar).",
+      );
+      return;
+    }
     const cleanNotes = sanitizeFreeText(notes, FIELD_LIMITS.notes);
     router.push({
       pathname: "/confirm",
      params: {
       careType,
       durationType,
-      durationValue,
+      durationValue: duration,
       startDate,
       startTime,
       repeatWeekly: repeatWeekly.toString(),
       address: cleanAddress,
+      area: cleanArea,
       location: location ? JSON.stringify(location) : "",
       notes: cleanNotes,
       estimatedCustomerCost: estimate.estimatedCustomerCost.toString(),},
@@ -121,7 +159,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
           <Pressable
             key={type}
             style={[styles.chip, durationType === type && styles.chipActive]}
-            onPress={() => setDurationType(type)}
+            onPress={() => selectDurationType(type)}
           >
             <Text
               style={[
@@ -140,20 +178,22 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
         style={styles.input}
         value={durationValue}
         onChangeText={(text) => setDurationValue(text.replace(/[^0-9]/g, "").slice(0, 3))}
+        onBlur={() => setDurationValue((current) => raiseToMinimum(durationType, current))}
         keyboardType="number-pad"
         maxLength={3}
       />
+      <Text style={styles.durationHint}>Minimum booking is {MIN_BOOKING_HOURS} hours.</Text>
 
       <Text style={styles.label}>When should care begin?</Text>
       <DateStepper value={startDate} onChange={setStartDate} />
 
       <Text style={styles.label}>What time should the caregiver arrive?</Text>
-      <TimeStepper value={startTime} onChange={setStartTime} />
+      <TimeStepper value={startTime} onChange={handleTimeChange} />
 
       <View style={styles.toggleRow}>
         <View style={{ flex: 1 }}>
           <Text style={styles.toggleLabel}>Repeat weekly</Text>
-          <Text style={styles.toggleSubtext}>For ongoing care needs — we'll set this up as a recurring request</Text>
+          <Text style={styles.toggleSubtext}>For ongoing care needs — we&apos;ll set this up as a recurring request</Text>
         </View>
         <Switch value={repeatWeekly} onValueChange={setRepeatWeekly} />
       </View>
@@ -180,8 +220,16 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
         multiline
       />
 
+      <Text style={styles.label}>Area / locality (caregivers see only this until they accept)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="e.g. Adyar, Chennai"
+        value={area}
+        onChangeText={setArea}
+      />
+
       <Text style={styles.label}>Pin the exact location (optional, but helps your caregiver find you)</Text>
-      <LocationPicker value={location} onChange={setLocation} />
+      <LocationPicker value={location} onChange={setLocation} address={address} />
 
       <Text style={styles.label}>Notes (optional)</Text>
       <TextInput
@@ -273,6 +321,7 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   submitText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  durationHint: { fontSize: 11, color: "#8A93A0", marginTop: 6 },
 windowBox: {
   backgroundColor: "#FFFFFF",
   borderRadius: 10,

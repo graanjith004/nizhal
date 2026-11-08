@@ -1,6 +1,5 @@
 import { db, storage } from "./firebaseConfig";
 import { File } from "expo-file-system";
-import { CARE_TYPES_REQUIRING_VERIFICATION } from "./pricing";
 import {
   doc,
   setDoc,
@@ -8,6 +7,7 @@ import {
   deleteDoc,
   getDoc,
   runTransaction,
+  writeBatch,
   serverTimestamp,
   collection,
   query,
@@ -18,7 +18,74 @@ import {
   type QueryDocumentSnapshot,
   type Unsubscribe,
 } from "firebase/firestore";
-import type { CareRequest, Caregiver } from "./types";
+import type { CareRequest, Caregiver, GeoPoint, OpenJob, UserProfile } from "./types";
+import { calculateEstimate, calculateExtensionCost } from "./pricing";
+
+// Data layout (enforced by firestore.rules):
+//   users/{uid}         customer profile -- that customer only
+//   caregivers/{uid}    caregiver profile + KYC -- that caregiver only
+//   requests/{id}       full booking incl. address/phone -- the customer who
+//                       made it + the caregiver who accepted it
+//   openJobs/{id}       redacted summary of a still-pending request -- any
+//                       verified, online caregiver. Same id as the request.
+
+// Firestore-generated id (replaces Date.now(), which could collide when two
+// customers book in the same millisecond).
+export function newRequestId(): string {
+  return doc(collection(db, "requests")).id;
+}
+
+// ---------------------------------------------------------------------------
+// Customer profile
+// ---------------------------------------------------------------------------
+
+export async function saveUserProfile(uid: string, profile: { name: string; phone: string }) {
+  await setDoc(doc(db, "users", uid), { ...profile, createdAt: serverTimestamp() });
+}
+
+export async function getUserProfile(uid: string): Promise<UserProfile | null> {
+  const snap = await getDoc(doc(db, "users", uid));
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  return { id: snap.id, name: data.name ?? "", phone: data.phone ?? "" };
+}
+
+// ---------------------------------------------------------------------------
+// Requests + their openJobs summary
+// ---------------------------------------------------------------------------
+
+// ~1.1 km precision: enough for "X km away" on a job card, not enough to
+// find the house.
+function roundLocation(location: GeoPoint | null | undefined): GeoPoint | null {
+  if (!location) return null;
+  return {
+    latitude: Math.round(location.latitude * 100) / 100,
+    longitude: Math.round(location.longitude * 100) / 100,
+  };
+}
+
+const OPEN_JOB_FIELDS = [
+  "careType",
+  "durationType",
+  "durationValue",
+  "startDate",
+  "startTime",
+  "repeatWeekly",
+  "area",
+  "estimatedCustomerCost",
+] as const;
+
+// Picks only the fields caregivers may see before accepting. Everything
+// else (address, exact pin, customer name/phone, notes) stays on the
+// request doc, which caregivers can't read until they own the job.
+function toOpenJobFields(request: Partial<CareRequest>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of OPEN_JOB_FIELDS) {
+    if (request[key] !== undefined) out[key] = request[key];
+  }
+  if (request.location !== undefined) out.approxLocation = roundLocation(request.location);
+  return out;
+}
 
 export async function saveRequestToFirestore(id: string, request: {
   ownerId: string;
@@ -29,19 +96,30 @@ export async function saveRequestToFirestore(id: string, request: {
   startTime: string;
   repeatWeekly: boolean;
   address: string;
+  area: string;
   location?: { latitude: number; longitude: number } | null;
   customerName: string;
   customerPhone: string;
   notes: string;
   estimatedCustomerCost: number;
 }) {
-  await setDoc(doc(db, "requests", id), {
+  const batch = writeBatch(db);
+  batch.set(doc(db, "requests", id), {
     ...request,
     status: "pending",
     createdAt: serverTimestamp(),
   });
+  batch.set(doc(db, "openJobs", id), {
+    ...toOpenJobFields(request),
+    approxLocation: roundLocation(request.location),
+    createdAt: serverTimestamp(),
+  });
+  await batch.commit();
 }
 
+// Customer edits, only while the request is still pending (the Edit screen
+// is only reachable then, and the rules reject it otherwise) -- so the
+// openJobs summary still exists and is kept in step in the same batch.
 export async function updateRequestInFirestore(id: string, changes: Partial<{
   careType: string;
   durationType: string;
@@ -50,14 +128,61 @@ export async function updateRequestInFirestore(id: string, changes: Partial<{
   startTime: string;
   repeatWeekly: boolean;
   address: string;
+  area: string;
   location: { latitude: number; longitude: number } | null;
   notes: string;
-  status: string;
   estimatedCustomerCost: number;
 }>) {
-  await updateDoc(doc(db, "requests", id), changes);
+  const batch = writeBatch(db);
+  batch.update(doc(db, "requests", id), changes);
+  const summary = toOpenJobFields(changes);
+  if (Object.keys(summary).length > 0) {
+    batch.update(doc(db, "openJobs", id), summary);
+  }
+  await batch.commit();
 }
 
+// Customer cancels their own request. Pulls it off the open-jobs board in
+// the same batch (deleting an openJobs doc that's already gone, because a
+// caregiver accepted it, is a harmless no-op).
+export async function cancelRequestInFirestore(id: string) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, "requests", id), { status: "cancelled" });
+  batch.delete(doc(db, "openJobs", id));
+  await batch.commit();
+}
+
+// Statuses in which the customer may add hours. Pending bookings are edited
+// instead; cancelled ones can't be extended.
+export const EXTENDABLE_STATUSES = ["accepted", "on_the_way", "arrived", "in_progress", "completed"];
+
+// Customer adds hours to a booking, during or after the job. The new total is
+// computed inside the transaction from the stored booking, so it can't be
+// set by the client. Returns the new total price.
+export async function extendRequestInFirestore(id: string, addHours: number): Promise<number> {
+  if (!Number.isInteger(addHours) || addHours < 1) {
+    throw new Error("Add at least 1 hour.");
+  }
+  const requestRef = doc(db, "requests", id);
+  return runTransaction(db, async (transaction) => {
+    const snap = await transaction.get(requestRef);
+    if (!snap.exists()) {
+      throw new Error("This booking no longer exists.");
+    }
+    const data = snap.data();
+    if (!EXTENDABLE_STATUSES.includes(data.status)) {
+      throw new Error("This booking can't be extended.");
+    }
+    const extraHours = (data.extraHours ?? 0) + addHours;
+    const baseCost = calculateEstimate(data.careType, data.durationType, data.durationValue).estimatedCustomerCost;
+    const estimatedCustomerCost = baseCost + calculateExtensionCost(extraHours);
+    transaction.update(requestRef, { extraHours, estimatedCustomerCost });
+    return estimatedCustomerCost;
+  });
+}
+
+// Only allowed once a request is cancelled or completed (see firestore.rules),
+// by which point it no longer has an openJobs summary.
 export async function deleteRequestFromFirestore(id: string) {
   await deleteDoc(doc(db, "requests", id));
 }
@@ -81,11 +206,13 @@ function toCareRequest(docSnap: QueryDocumentSnapshot<DocumentData>): CareReques
     startTime: data.startTime ?? "",
     repeatWeekly: data.repeatWeekly ?? false,
     address: data.address ?? "",
+    area: data.area ?? "",
     location: data.location ?? null,
     customerName: data.customerName ?? "",
     customerPhone: data.customerPhone ?? "",
     notes: data.notes ?? "",
     estimatedCustomerCost: data.estimatedCustomerCost ?? 0,
+    extraHours: data.extraHours ?? 0,
     status: data.status ?? "pending",
     cancellationReason: data.cancellationReason ?? null,
   };
@@ -120,18 +247,50 @@ export function subscribeToRequests(
 // collection the Customer app writes to — the two apps share one backend.
 // ---------------------------------------------------------------------------
 
-// Live feed of every job a caregiver could pick up: any request that's
-// still "pending" (no caregiver has claimed it yet). The Provider Home
-// screen filters this client-side by the caregiver's careTypesOffered.
-export function subscribeToAvailableRequests(
-  onChange: (requests: CareRequest[]) => void,
+function toOpenJob(docSnap: QueryDocumentSnapshot<DocumentData>): OpenJob {
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    careType: data.careType ?? "",
+    durationType: data.durationType ?? "",
+    durationValue: data.durationValue ?? "",
+    startDate: data.startDate ?? "",
+    startTime: data.startTime ?? "",
+    repeatWeekly: data.repeatWeekly ?? false,
+    area: data.area ?? "",
+    approxLocation: data.approxLocation ?? null,
+    estimatedCustomerCost: data.estimatedCustomerCost ?? 0,
+  };
+}
+
+// Lets screens that render a full CareRequest (job cards, Job Detail) show
+// an open job too. Private fields are blank -- they were never fetched.
+export function openJobToPreview(job: OpenJob): CareRequest {
+  return {
+    ...job,
+    ownerId: "",
+    caregiverId: null,
+    address: "",
+    location: job.approxLocation,
+    customerName: "",
+    customerPhone: "",
+    notes: "",
+    status: "pending",
+  };
+}
+
+// Live feed of every job a caregiver could pick up, from the redacted
+// openJobs collection (never the full requests). The rules only allow this
+// for a verified caregiver who is online, so callers subscribe only then.
+// The Provider Home screen filters this client-side by careTypesOffered.
+export function subscribeToOpenJobs(
+  onChange: (jobs: OpenJob[]) => void,
   onError?: (error: unknown) => void,
 ): Unsubscribe {
-  const q = query(collection(db, "requests"), where("status", "==", "pending"));
   return onSnapshot(
-    q,
+    collection(db, "openJobs"),
     (snapshot) => {
-      onChange(snapshot.docs.map(toCareRequest));
+      onChange(snapshot.docs.map(toOpenJob));
     },
     (error) => {
       console.log("Firestore available-requests listener failed:", error);
@@ -162,47 +321,47 @@ export function subscribeToCaregiverJobs(
 
 // Claims a job for a caregiver. Wrapped in a Firestore transaction so that
 // if two caregivers tap "Accept" on the same job within milliseconds of
-// each other, only one of them actually gets it — the second transaction
-// re-reads inside the lock, sees status is no longer "pending", and fails
-// with a clear error instead of silently double-booking the customer.
+// each other, only one of them actually gets it — the openJobs doc is read
+// inside the transaction and deleted by the winner, so the loser's retry
+// finds it gone and fails with a clear error instead of double-booking.
+// The caregiver can't read requests/{id} before owning it, so the request
+// update is a blind write; the rules check it is still pending/unclaimed.
 export async function acceptRequest(requestId: string, caregiverId: string): Promise<void> {
   if (!caregiverId?.trim()) {
     throw new Error("Please complete your caregiver signup before accepting jobs.");
   }
 
   const requestRef = doc(db, "requests", requestId);
+  const openJobRef = doc(db, "openJobs", requestId);
   const caregiverRef = doc(db, "caregivers", caregiverId);
   await runTransaction(db, async (transaction) => {
     // Firestore transactions require every read before any write, so the
     // caregiver's own profile is read here too -- this is what lets the
     // customer see who's coming (name + phone) the instant a job is
     // accepted, without a second round-trip or a live join later.
-    const [snap, caregiverSnap] = await Promise.all([
-      transaction.get(requestRef),
+    const [openJobSnap, caregiverSnap] = await Promise.all([
+      transaction.get(openJobRef),
       transaction.get(caregiverRef),
     ]);
-    if (!snap.exists()) {
-      throw new Error("This job no longer exists.");
-    }
-    const data = snap.data();
-    if (data.status !== "pending") {
-      throw new Error("This job has already been taken.");
+    if (!openJobSnap.exists()) {
+      throw new Error("This job has already been taken or was cancelled.");
     }
     const caregiverData = caregiverSnap.exists() ? caregiverSnap.data() : null;
-    if (
-      CARE_TYPES_REQUIRING_VERIFICATION.includes(data.careType) &&
-      (caregiverData?.verificationStatus !== "verified" || !hasAllVerificationDocuments(caregiverData))
-    ) {
+    if (caregiverData?.verificationStatus !== "verified") {
       throw new Error(
-        `Your details need to be validated by our team before you can accept ${data.careType} jobs. Upload your photo, 1-minute video and government proof in Settings, and we'll review them with government support.`,
+        "Your details need to be validated by our team before you can accept jobs. Upload your photo, 1-minute video and government proof in Settings, and we'll review them.",
       );
+    }
+    if (!caregiverData.isOnline) {
+      throw new Error("Go online before accepting jobs.");
     }
     transaction.update(requestRef, {
       status: "accepted",
       caregiverId,
-      caregiverName: caregiverData?.name ?? null,
-      caregiverPhone: caregiverData?.phone ?? null,
+      caregiverName: caregiverData.name ?? null,
+      caregiverPhone: caregiverData.phone ?? null,
     });
+    transaction.delete(openJobRef);
   });
 }
 
@@ -264,12 +423,11 @@ function toCaregiver(docSnap: DocumentSnapshot<DocumentData>): Caregiver {
   };
 }
 
-// Creates or updates a caregiver's profile, keyed by their dummy-auth id
-// (same pattern as the Customer app's local user id — no real auth yet).
-// The status defaults are only written for a brand-new caregiver: a
-// returning one (same name+phone -> same id) must keep their existing
-// verificationStatus, or signing up again would silently revoke an
-// approval the team already gave.
+// Creates or updates a caregiver's profile, keyed by their Firebase Auth
+// uid. The status defaults are only written for a brand-new caregiver: a
+// returning one must keep their existing verificationStatus, or saving the
+// profile again would silently revoke an approval the team already gave
+// (and the rules forbid a caregiver writing "verified" themselves anyway).
 export async function saveCaregiverToFirestore(id: string, caregiver: {
   name: string;
   phone: string;
@@ -323,6 +481,24 @@ export async function getCaregiverFromFirestore(id: string): Promise<Caregiver |
   const snap = await getDoc(doc(db, "caregivers", id));
   if (!snap.exists()) return null;
   return toCaregiver(snap);
+}
+
+// Live copy of the caregiver's own profile, so an approval the team makes
+// in the console (verificationStatus -> "verified") reaches the app without
+// signing out and back in.
+export function subscribeToCaregiverProfile(
+  id: string,
+  onChange: (caregiver: Caregiver | null) => void,
+  onError?: (error: unknown) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, "caregivers", id),
+    (snap) => onChange(snap.exists() ? toCaregiver(snap) : null),
+    (error) => {
+      console.log("Firestore caregiver profile listener failed:", error);
+      onError?.(error);
+    },
+  );
 }
 
 // The three documents a caregiver must submit before the team can approve

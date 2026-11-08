@@ -1,20 +1,19 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import type { CareRequest } from "@care-connect/shared";
+import type { CareRequest, OpenJob } from "@care-connect/shared";
 
 export type { CareRequest };
 
 // Two lists, kept separate on purpose so Home can show "Available Jobs"
-// (anything still pending, for any customer) and "My Jobs" (whatever this
-// caregiver has accepted/completed) as distinct sections without having to
-// re-filter a combined list by status + caregiverId on every render.
+// (redacted openJobs summaries -- no address or customer contact) and "My
+// Jobs" (full requests this caregiver has accepted) as distinct sections.
 //
 // Both come from onSnapshot listeners whose Firestore query is already
-// scoped correctly (status == "pending", or caregiverId == me), so a
+// scoped correctly (the openJobs board, or caregiverId == me), so a
 // straight replace on every snapshot is correct here — unlike the Customer
 // app's requestSlice, there's no cross-owner data mixed into either list
 // that would need reconciling.
 type JobsState = {
-  available: CareRequest[];
+  available: OpenJob[];
   mine: CareRequest[];
 };
 
@@ -24,7 +23,7 @@ const jobsSlice = createSlice({
   name: "jobs",
   initialState,
   reducers: {
-    setAvailableJobs: (state, action: PayloadAction<CareRequest[]>) => {
+    setAvailableJobs: (state, action: PayloadAction<OpenJob[]>) => {
       state.available = action.payload;
     },
     setMyJobs: (state, action: PayloadAction<CareRequest[]>) => {

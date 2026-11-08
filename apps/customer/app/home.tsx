@@ -1,6 +1,6 @@
 import { RootState } from "@/store";
 import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
-import type { CareRequestStatus } from "@care-connect/shared";
+import { signOutUser, type CareRequestStatus } from "@care-connect/shared";
 
 const STATUS_LABELS: Record<CareRequestStatus, string> = {
   pending: "Pending",
@@ -49,7 +49,7 @@ const requests = useMemo(
         renderItem={({ item }) => {
           const hasSchedule = !!(item.startDate && item.startTime);
           const { endDate } = hasSchedule
-            ? computeEndDateTime(item.startDate, item.startTime, item.durationType, item.durationValue)
+            ? computeEndDateTime(item.startDate, item.startTime, item.durationType, item.durationValue, item.extraHours ?? 0)
             : { endDate: "" };
           return (
           <Link href={{ pathname: "/request/[id]", params: { id: item.id } }} asChild>
@@ -71,17 +71,16 @@ const requests = useMemo(
           );
         }}
       />
-        {__DEV__ && (
-        <Pressable
-          style={styles.resetButton}
-          onPress={() => {
-            dispatch(setUser({ id: "", name: "", phone: "" }));
-            router.replace("/");
-          }}
-        >
-          <Text style={styles.resetText}>Reset App (dev only)</Text>
-        </Pressable>
-      )}
+      <Pressable
+        style={styles.resetButton}
+        onPress={async () => {
+          await signOutUser().catch((err) => console.log("Sign out failed:", err));
+          dispatch(setUser({ id: "", name: "", phone: "" }));
+          router.replace("/");
+        }}
+      >
+        <Text style={styles.resetText}>Sign out</Text>
+      </Pressable>
     </View>
   );
 }

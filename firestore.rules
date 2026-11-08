@@ -1,73 +1,185 @@
 rules_version = '2';
 
-// Paste this into Firebase Console -> Firestore Database -> Rules
-// (project: care-app-bd8e4) and click Publish. There's no Firebase CLI set
-// up in this repo, so this file isn't deployed automatically -- it's kept
-// here for version control and review, and applied by hand in the console.
+// Deployed with the Firebase CLI (see firebase.json / .firebaserc):
+//   npx firebase deploy --only firestore:rules -P test   (care-app-bd8e4)
+//   npx firebase deploy --only firestore:rules -P prod   (careconnect-prod-ed63b)
+// Covered by tests/firestore.rules.test.mjs (`npm run test:rules`), which
+// runs against the local emulator -- run it before every deploy.
 //
-// This depends on every signed-in user having a REAL Firebase Auth uid
-// (packages/shared/auth.ts's ensureAuthenticatedUid, wired into both apps'
-// signup screens). Before that existed, request.auth was always null and
-// no rule referencing request.auth.uid could ever have worked -- these
-// rules are meaningless without that piece in place first.
+// Data layout:
+//   users/{uid}       customer profile -- that customer only
+//   caregivers/{uid}  caregiver profile + KYC -- that caregiver only;
+//                     nobody can make themselves "verified" (the team does
+//                     that in the console, which bypasses these rules)
+//   requests/{id}     full booking incl. address/phone -- the customer who
+//                     made it + the caregiver who accepted it
+//   openJobs/{id}     redacted summary of a pending request (no address,
+//                     phone, name, notes or exact pin) -- any verified,
+//                     online caregiver. This is what fixes the old leak
+//                     where browsing caregivers could read full bookings.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isSignedIn() {
+    function signedIn() {
       return request.auth != null;
     }
 
-    // Customer booking requests. Lifecycle: created by its owner (customer)
-    // -> browsed, while pending and unclaimed, by any signed-in caregiver
-    // -> claimed by exactly one caregiver -> status walked forward by that
-    // same caregiver, or cancelled by either side.
-    match /requests/{requestId} {
-
-      // The owning customer: full read/delete of their own request, and
-      // update too, but never to reassign it to a different owner.
-      allow read, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
-      allow update: if isSignedIn()
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == resource.data.ownerId;
-
-      // A new request must be created by the same uid it's tagged with --
-      // nobody can create a booking "owned by" someone else.
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-
-      // "Available Jobs": any signed-in caregiver can read pending,
-      // unclaimed requests. Deliberately just `status == "pending"`, with
-      // no other condition on this allow line -- that's the exact shape
-      // subscribeToAvailableRequests() queries with (a single equality
-      // filter), which a Firestore list query's rule must match structurally
-      // or the whole query is rejected, not just filtered.
-      allow read: if isSignedIn() && resource.data.status == "pending";
-
-      // A caregiver's own assigned job: read it, and walk its status
-      // forward (on_the_way / arrived / in_progress / completed /
-      // cancelled+reason). caregiverId is always present once assigned, so
-      // a plain field check (not the safe `.get()` form) is fine here --
-      // and matches subscribeToCaregiverJobs()'s own query shape.
-      allow read, update: if isSignedIn() && resource.data.caregiverId == request.auth.uid;
-
-      // Claiming a job: the only case `caregiverId` is allowed to move from
-      // unset to someone's own uid, and only on a job that's genuinely
-      // still open (`.get('caregiverId', null)` used here instead of plain
-      // access, since a brand-new request never has this field at all --
-      // plain dot access on a missing field errors out the whole rule).
-      allow update: if isSignedIn()
-        && resource.data.status == "pending"
-        && resource.data.get('caregiverId', null) == null
-        && request.resource.data.caregiverId == request.auth.uid;
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
     }
 
-    // Caregiver profiles -- own profile only (KYC fields, verification
-    // status, uploaded document URLs, online status/location). Nothing
-    // else reads this collection: customer-visible caregiver name/phone is
-    // denormalized onto the request doc at accept time instead (see
-    // acceptRequest in packages/shared/firestore.ts), so no cross-user
-    // access to this collection is needed at all.
-    match /caregivers/{caregiverId} {
-      allow read, write: if isSignedIn() && request.auth.uid == caregiverId;
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function caregiverPath() {
+      return /databases/$(database)/documents/caregivers/$(request.auth.uid);
+    }
+
+    function isVerifiedOnlineCaregiver() {
+      return signedIn()
+        && exists(caregiverPath())
+        && get(caregiverPath()).data.verificationStatus == "verified"
+        && get(caregiverPath()).data.get("isOnline", false) == true;
+    }
+
+    function requestPath(id) {
+      return /databases/$(database)/documents/requests/$(id);
+    }
+
+    // ---------------------------------------------------------------- users
+    match /users/{uid} {
+      allow read, delete: if isSelf(uid);
+      allow create, update: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(["name", "phone", "createdAt"]);
+    }
+
+    // ----------------------------------------------------------- caregivers
+    match /caregivers/{uid} {
+      allow read: if isSelf(uid);
+
+      allow create: if isSelf(uid)
+        && request.resource.data.verificationStatus == "unverified";
+
+      // Any own-profile edit (care types, online status, KYC uploads), but
+      // verificationStatus may only move to "pending" (documents submitted
+      // for review) -- never to "verified".
+      allow update: if isSelf(uid)
+        && (!("verificationStatus" in changedKeys())
+            || request.resource.data.verificationStatus == "pending");
+    }
+
+    // ------------------------------------------------------------- requests
+    match /requests/{requestId} {
+
+      // Customer: only their own. Caregiver: only jobs assigned to them.
+      // Two separate allows so each matches its own list-query shape
+      // (where ownerId == uid / where caregiverId == uid).
+      allow read: if signedIn() && resource.data.ownerId == request.auth.uid;
+      allow read: if signedIn() && resource.data.get("caregiverId", null) == request.auth.uid;
+
+      // Customer creates a booking for themselves, unassigned and pending.
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == "pending"
+        && request.resource.data.keys().hasOnly([
+             "ownerId", "careType", "durationType", "durationValue",
+             "startDate", "startTime", "repeatWeekly", "address", "area",
+             "location", "customerName", "customerPhone", "notes",
+             "estimatedCustomerCost", "status", "createdAt"]);
+
+      // Customer edits the booking details while it's still pending...
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status == "pending"
+        && changedKeys().hasOnly([
+             "careType", "durationType", "durationValue", "startDate",
+             "startTime", "repeatWeekly", "address", "area", "location",
+             "notes", "estimatedCustomerCost"]);
+
+      // ...or cancels it at any point before it's completed.
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status in ["pending", "accepted", "on_the_way", "arrived", "in_progress"]
+        && changedKeys().hasOnly(["status"])
+        && request.resource.data.status == "cancelled";
+
+      // ...or adds hours to an accepted/active/completed booking. Only the
+      // extension fields may change, hours only go up, and the price can't go
+      // down. The app computes the new price from the stored booking.
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status in ["accepted", "on_the_way", "arrived", "in_progress", "completed"]
+        && changedKeys().hasOnly(["extraHours", "estimatedCustomerCost"])
+        && request.resource.data.extraHours > resource.data.get("extraHours", 0)
+        && request.resource.data.estimatedCustomerCost >= resource.data.estimatedCustomerCost;
+
+      // Customer deletes only finished bookings (no openJobs doc left over).
+      allow delete: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && resource.data.status in ["cancelled", "completed"];
+
+      // Caregiver accepts an open job: only while it's pending and
+      // unclaimed, only by a verified + online caregiver, only assigning it
+      // to themselves with their own profile name/phone, and only together
+      // with deleting the openJobs summary (same transaction).
+      allow update: if isVerifiedOnlineCaregiver()
+        && resource.data.status == "pending"
+        && resource.data.get("caregiverId", null) == null
+        && changedKeys().hasOnly(["status", "caregiverId", "caregiverName", "caregiverPhone"])
+        && request.resource.data.status == "accepted"
+        && request.resource.data.caregiverId == request.auth.uid
+        && request.resource.data.caregiverName == get(caregiverPath()).data.name
+        && request.resource.data.caregiverPhone == get(caregiverPath()).data.phone
+        && !existsAfter(/databases/$(database)/documents/openJobs/$(requestId));
+
+      // Assigned caregiver walks the job forward one step at a time...
+      allow update: if signedIn()
+        && resource.data.get("caregiverId", null) == request.auth.uid
+        && changedKeys().hasOnly(["status"])
+        && {
+             "accepted": "on_the_way",
+             "on_the_way": "arrived",
+             "arrived": "in_progress",
+             "in_progress": "completed"
+           }.get(resource.data.status, "") == request.resource.data.status;
+
+      // ...or cancels it before completion, with a reason.
+      allow update: if signedIn()
+        && resource.data.get("caregiverId", null) == request.auth.uid
+        && resource.data.status in ["accepted", "on_the_way", "arrived", "in_progress"]
+        && changedKeys().hasOnly(["status", "cancellationReason"])
+        && request.resource.data.status == "cancelled"
+        && request.resource.data.cancellationReason is string
+        && request.resource.data.cancellationReason.size() > 0
+        && request.resource.data.cancellationReason.size() <= 500;
+    }
+
+    // ------------------------------------------------------------- openJobs
+    match /openJobs/{jobId} {
+
+      allow read: if isVerifiedOnlineCaregiver();
+
+      // Written only by the customer who owns the matching request, only
+      // while that request is pending, and only with the redacted fields --
+      // so no address/phone/name/notes can ever land here.
+      allow create, update: if signedIn()
+        && getAfter(requestPath(jobId)).data.ownerId == request.auth.uid
+        && getAfter(requestPath(jobId)).data.status == "pending"
+        && request.resource.data.keys().hasOnly([
+             "careType", "durationType", "durationValue", "startDate",
+             "startTime", "repeatWeekly", "area", "approxLocation",
+             "estimatedCustomerCost", "createdAt"]);
+
+      // Removed when the owner cancels, or when a caregiver accepts (the
+      // request rule above checks the other half of that transaction).
+      allow delete: if signedIn()
+        && (
+          (getAfter(requestPath(jobId)).data.ownerId == request.auth.uid
+            && getAfter(requestPath(jobId)).data.status == "cancelled")
+          || (getAfter(requestPath(jobId)).data.get("caregiverId", null) == request.auth.uid
+            && getAfter(requestPath(jobId)).data.status == "accepted")
+        );
     }
   }
 }

@@ -80,10 +80,11 @@ export function computeEndDateTime(
   startTime: string,
   durationType: string,
   durationValue: string,
+  extraHours = 0,
 ): { endDate: string; endTime: string } {
   const hoursPerUnit = DURATION_HOURS_PER_UNIT[durationType] ?? 1;
   const units = parseFloat(durationValue) || 0;
-  const totalMinutes = Math.round(hoursPerUnit * units * 60);
+  const totalMinutes = Math.round((hoursPerUnit * units + extraHours) * 60);
 
   const [y, m, d] = startDate.split("-").map(Number);
   const [h, min] = startTime.split(":").map(Number);

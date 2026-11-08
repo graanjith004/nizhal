@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "care-app-bd8e4",
+    "test": "care-app-bd8e4",
+    "prod": "careconnect-prod-ed63b"
+  }
+}

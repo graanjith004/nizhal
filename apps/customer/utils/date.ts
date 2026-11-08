@@ -75,15 +75,26 @@ export const DURATION_HOURS_PER_UNIT: Record<string, number> = {
   Months: 24 * 30,
 };
 
+// Shortest care booking a customer can place, in hours.
+export const MIN_BOOKING_HOURS = 4;
+
+// Smallest whole number of the chosen unit that still meets MIN_BOOKING_HOURS
+// (Hours -> 4, Days/Weeks/Months -> 1).
+export function minDurationValue(durationType: string): number {
+  const hoursPerUnit = DURATION_HOURS_PER_UNIT[durationType] ?? 1;
+  return Math.ceil(MIN_BOOKING_HOURS / hoursPerUnit);
+}
+
 export function computeEndDateTime(
   startDate: string,
   startTime: string,
   durationType: string,
   durationValue: string,
+  extraHours = 0,
 ): { endDate: string; endTime: string } {
   const hoursPerUnit = DURATION_HOURS_PER_UNIT[durationType] ?? 1;
   const units = parseFloat(durationValue) || 0;
-  const totalMinutes = Math.round(hoursPerUnit * units * 60);
+  const totalMinutes = Math.round((hoursPerUnit * units + extraHours) * 60);
 
   const [y, m, d] = startDate.split("-").map(Number);
   const [h, min] = startTime.split(":").map(Number);

@@ -3,13 +3,13 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
-import { saveRequestToFirestore, sanitizeFreeText, isValidDurationValue, FIELD_LIMITS } from "@care-connect/shared";
+import { saveRequestToFirestore, newRequestId, sanitizeFreeText, isValidDurationValue, FIELD_LIMITS } from "@care-connect/shared";
 import { RootState } from "@/store";
 import { computeEndDateTime, formatDateDisplay, formatTimeDisplay } from "@/utils/date";
 import StepIndicator from "@/components/StepIndicator";
 
 export default function Confirm() {
-  const { careType, durationType, durationValue, startDate, startTime, repeatWeekly, address, location, notes, estimatedCustomerCost } =
+  const { careType, durationType, durationValue, startDate, startTime, repeatWeekly, address, area, location, notes, estimatedCustomerCost } =
     useLocalSearchParams();
 
   // location arrives as a JSON string (route params must be strings) or ""
@@ -45,13 +45,14 @@ export default function Confirm() {
     // /confirm could in principle be reached directly (a deep link, a stale
     // back-navigation) without ever going through Book's own checks.
     const cleanAddress = sanitizeFreeText((address as string) || "", FIELD_LIMITS.address);
-    if (!cleanAddress || !isValidDurationValue((durationValue as string) || "")) {
+    const cleanArea = sanitizeFreeText((area as string) || "", FIELD_LIMITS.area);
+    if (!cleanAddress || !cleanArea || !isValidDurationValue((durationValue as string) || "")) {
       Alert.alert("Something's missing", "Please go back and re-enter your request.");
       return;
     }
 
     setSubmitting(true);
-    const id = Date.now().toString();
+    const id = newRequestId();
     const requestData = {
         ownerId: userId,
       careType: careType as string,
@@ -61,6 +62,7 @@ export default function Confirm() {
       startTime: startTime as string,
       repeatWeekly: repeatWeekly === "true",
       address: cleanAddress,
+      area: cleanArea,
       location: parsedLocation,
       customerName: userName,
       customerPhone: userPhone,
@@ -109,6 +111,7 @@ export default function Confirm() {
         ) : null}
         <Row label="Repeats" value={repeatWeekly === "true" ? "Every week" : "One-time"} />
         <Row label="Address" value={address as string} />
+        <Row label="Area (shown to caregivers)" value={area as string} />
         <Row label="Pinned location" value={parsedLocation ? "Yes, a map pin was added" : "Not added"} />
         {notes ? <Row label="Notes" value={notes as string} /> : null}
       <Row label="Estimated cost" value={`₹${Number(estimatedCustomerCost).toLocaleString("en-IN")}`} />

@@ -24,6 +24,7 @@ export function sanitizeFreeText(input: string, maxLength: number): string {
 export const FIELD_LIMITS = {
   name: 80,
   address: 300,
+  area: 60,
   notes: 500,
   addressLabel: 40,
 } as const;

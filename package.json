@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "functions"
   ],
   "scripts": {
     "customer": "npm run start --workspace customer -- --port 8081",
@@ -11,9 +12,17 @@
     "customer:web": "npm run web --workspace customer -- --port 8081",
     "provider:web": "npm run web --workspace provider -- --port 8082",
     "dev": "concurrently -k -n customer,provider -c cyan,magenta \"npm:customer\" \"npm:provider\"",
-    "dev:web": "concurrently -k -n customer,provider -c cyan,magenta \"npm:customer:web\" \"npm:provider:web\""
+    "dev:web": "concurrently -k -n customer,provider -c cyan,magenta \"npm:customer:web\" \"npm:provider:web\"",
+    "customer:prod": "cross-env EXPO_PUBLIC_APP_ENV=production npm run start --workspace customer -- --port 8081 --clear",
+    "provider:prod": "cross-env EXPO_PUBLIC_APP_ENV=production npm run start --workspace provider -- --port 8082 --clear",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-careconnect \"node --test tests/firestore.rules.test.mjs\"",
+    "deploy:rules:test": "firebase deploy --only firestore:rules,storage -P test",
+    "deploy:rules:prod": "firebase deploy --only firestore:rules,storage -P prod"
   },
   "devDependencies": {
-    "concurrently": "^10.0.5"
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "concurrently": "^10.0.5",
+    "cross-env": "^7.0.3",
+    "firebase-tools": "^15.34.0"
   }
 }
