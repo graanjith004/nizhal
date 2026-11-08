@@ -207,7 +207,7 @@ export default function RequestDetail() {
         ) : null}
       </View>
 
-      <RequestLocationMap address={request.address} location={request.location} />
+      <RequestLocationMap address={request.address} location={request.location ?? null} />
 
       {request.caregiverId && (
         <View style={styles.caregiverCard}>

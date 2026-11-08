@@ -232,7 +232,7 @@ export default function JobDetail() {
         </View>
       )}
 
-      {showMap && <JobLocationMap address={job.address} location={job.location} />}
+      {showMap && <JobLocationMap address={job.address} location={job.location ?? null} />}
 
       {showMap && (
         <View style={styles.navButtons}>
