@@ -219,7 +219,7 @@ const DURATION_TYPES = ["Hours", "Days", "Weeks", "Months"];
         onChangeText={setArea}
       />
 
-      <Text style={styles.label}>Pin the exact location (optional, but helps your caregiver find you)</Text>
+      <Text style={styles.label}>Pin the exact location (optional). Move the pin to the entrance and add a landmark in the address if helpful.</Text>
       <LocationPicker value={location} onChange={setLocation} address={address} />
 
       <Text style={styles.label}>Notes (optional)</Text>
