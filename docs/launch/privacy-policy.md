@@ -53,7 +53,7 @@ We process your data on the basis of your **consent**, which you give when you c
 - **The other person on your booking.** Before a caregiver accepts, caregivers our team has approved who are online see only a summary: care type, timing, duration, area and approximate location (to about 1 km), and price. They do **not** see your name, phone, exact address or notes. After a caregiver accepts, the two of you see each other's name and phone number, and the caregiver sees the full address, map pin and care notes.
 - **Ratings:** reviews customers write about a caregiver can be seen by other CareConnect users. Ratings a caregiver gives a customer are visible only to the two people on that job.
 - **Service providers who process data for us:**
-  - Google Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Functions), which stores our data in [Firebase region].
+  - Google Firebase (Authentication, Cloud Firestore, Cloud Storage, Cloud Functions), which stores our data in asia-south1 (Mumbai, India).
   - Expo, which delivers push notifications.
   - Google Maps, which displays maps and gives directions.
 - **Authorities,** when the law requires it or when it's needed to protect someone's safety.
