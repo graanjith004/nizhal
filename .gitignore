@@ -54,3 +54,6 @@ firestore-debug.log
 
 # generated from docs/launch by scripts/build-legal-pages.mjs
 hosting/public/
+
+# Firebase CLI deploy cache
+.firebase/
