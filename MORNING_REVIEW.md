@@ -1,6 +1,6 @@
 # Launch review (updated 2026-11-11)
 
-Branch `overnight/2026-11-08`, pushed to GitHub, **not merged to main**. All four builds were made from this branch.
+Merged into `main` on 2026-11-11. All four builds were made from this code (branch `overnight/2026-11-08`).
 
 ## 0. Public URLs (live)
 
