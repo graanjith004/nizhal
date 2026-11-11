@@ -1,25 +1,33 @@
-# Morning review: overnight run 2026-11-08
+# Launch review (updated 2026-11-11)
 
-Branch `overnight/2026-11-08`, pushed to GitHub, **not merged to main**. **The run stopped early because my usage limit ran out.** Phases 3 and 4 were not done.
+Branch `overnight/2026-11-08`, pushed to GitHub, **not merged to main**. All four builds were made from this branch.
 
-## 0. Public URLs (NOT LIVE YET)
+## 0. Public URLs (live)
 
-The legal pages are built but not deployed (see Blocked). Once deployed:
 - Privacy: https://careconnect-prod-ed63b.web.app/privacy
 - Terms: https://careconnect-prod-ed63b.web.app/terms
 - Account deletion: https://careconnect-prod-ed63b.web.app/account-deletion
 
 ## 1. Download links
 
-**None.** No EAS builds were run (0 of the 4 allowed). EAS is linked and logged in. Commands to run yourself:
+**Test APKs** (install on your phone; they use the TEST Firebase project and install as "CareConnect (Test)"):
+- Customer APK: https://expo.dev/artifacts/eas/Mp5qxNlKt9fUiTcnZXK-8nfcBI-7q1F800toABHR7fk.apk
+- Provider APK: https://expo.dev/artifacts/eas/a0W7e-2L774O-ix7CJkucJ28aSUgOS2e5pL5gKDprWY.apk
 
-```
-cd apps/customer && npx eas-cli build -p android --profile preview      # APK, test Firebase
-cd apps/provider && npx eas-cli build -p android --profile preview
-cd apps/customer && npx eas-cli build -p android --profile production   # AAB for Play
-cd apps/provider && npx eas-cli build -p android --profile production
-```
-Note: with no `GOOGLE_MAPS_API_KEY` set in EAS, the apps show the address plus an "Open in Google Maps" link instead of a map. That is intended.
+**Play AABs** (upload to Play Console; they use the PROD Firebase project):
+- Customer AAB (`com.careconnect.customer`): https://expo.dev/artifacts/eas/-qzhMVDrYSIEvb_UeD6AL_c5HvH5X_hGT1FH-QjEUFg.aab
+- Provider AAB (`com.careconnect.provider`): https://expo.dev/artifacts/eas/xzWkuFm_aXfJ19RY6CahFt358_fY8BUM6BI__oyQ4XY.aab
+
+Build pages (QR codes, logs): https://expo.dev/accounts/raanjith/projects/care-app/builds and https://expo.dev/accounts/raanjith/projects/careconnect-provider/builds
+
+EAS holds the signing keystores. When Play Console asks, choose Play App Signing and upload the AAB as it is.
+
+**Nobody has run these builds on a phone yet.** Install the two APKs and do the test in section 2 before uploading the AABs. The release builds use code shrinking (R8) for the first time, so a crash on launch is the thing to look for.
+
+**Known limits of these builds**
+- No Google Maps key was set, so the apps show the address with an "Open in Google Maps" button instead of a map. Add `GOOGLE_MAPS_API_KEY` in EAS and rebuild to get maps.
+- **Production caregiver uploads will fail** until the PROD project has a Storage bucket. Firebase needs the Blaze plan for that. Upgrade PROD, click Get started under Storage, then run `npx firebase deploy --only storage -P prod --account raanjith004@gmail.com`. The test APKs are not affected.
+- Push notifications are not live (Cloud Functions need Blaze too).
 
 ## 2. 15-minute phone test (Expo Go or the APKs)
 
@@ -66,37 +74,32 @@ ChatGPT wrote a general smoke test in `handoff/chatgpt/morning-checklist.md`. Ex
 | `npm test` | 28/28 pass |
 | `npm run test:rules` (Firestore and Storage emulators) | 70/70 pass |
 | `npx eslint . --no-cache`, both apps | 0 errors (a few warnings) |
-| `expo export` Android | not rerun after the UI work (run it before building) |
+| `expo export` Android, both apps | pass |
 
-**Bundle size** (Hermes `.hbc`, before = `main`): customer 4.91 MB, provider 4.93 MB. The "after" figures were **not measured**.
+**Bundle size** (Hermes `.hbc`, before = `main`): customer 4.91 MB, provider 4.93 MB. After: customer 4.96 MB, provider 4.96 MB (about 1% larger, from the new screens and UI kit).
 
 ## 5. Decisions I made without you, and what is blocked
 
 - **Codex hit its usage limit.** It built and I reviewed Phases 0 and 1. The cross-checks never ran. **Phase 2 and the later work are reviewed only by me, with no second model.** Please ask Codex to run the cross-check on `git diff main..overnight/2026-11-08` when it's back. The Phase 3 security review was **not done**.
-- **Firebase deploys are blocked.** `rangith92@gmail.com` is logged in to the CLI but sees no projects, and gets a 403 on `care-app-bd8e4`. The projects must belong to another Google account. Run `npx firebase login --reauth` with the owning account, then:
-  ```
-  npm run test:rules
-  npx firebase deploy --only firestore:rules,storage -P test
-  npx firebase deploy --only firestore:rules,storage -P prod
-  npm run deploy:legal
-  ```
-  Deploy the rules **before** testing caregiver deletion. Without them it fails.
-- **`[Firebase region]` is still a placeholder.** Your line was a template, and I couldn't look it up because of the 403. The legal deploy refuses until it's filled in `docs/launch/privacy-policy.md`.
+- **Firebase is deployed** (2026-11-10) using `raanjith004@gmail.com`, the account that owns both projects. I added it to the Firebase CLI through Chrome. Firestore rules are on TEST and PROD, Storage rules on TEST, legal pages on PROD Hosting. Both projects are in `asia-south1`, and PROD already had Email/Password sign-in on.
+- **PROD Storage is not set up** (needs Blaze; see section 1).
 - **Earnings share set to 100%** (it was 80%) to match your "no commission during early access" sentence. Change `CAREGIVER_EARNINGS_RATE` in `packages/shared/pricing.ts` if you want otherwise.
 - **Retention text** now says: bookings are kept while the account is active; deletion removes open bookings and anonymizes completed ones. No purge job.
 - **The 30 MB video limit** may be tight for 1-minute videos on some phones. Test it.
 - The `Toast` component is built but unused. Other screens still have their older button styles.
-- Not done from the brief: the pin-adjustment hint text, `getItemLayout`, lazy-loading, and screen-by-screen Button swaps.
+- Not done from the brief: `getItemLayout`, lazy-loading, and screen-by-screen Button swaps.
 
 ## 6. ONLY YOU CAN DO (launch day, in order)
 
-1. Log in to Firebase with the owning account, then deploy the rules and legal pages (section 5). Fill in `[Firebase region]` first.
-2. Enable Email/Password sign-in on the prod project.
-3. Create the Google Maps key and set `GOOGLE_MAPS_API_KEY` as an EAS env variable. Then run the 4 builds from section 1.
-4. Pay for the Play developer account and complete identity verification (see `handoff/chatgpt/morning-checklist.md`).
-5. Create both apps in Play Console, add the store listings (`docs/launch/store-listing-*.md`, plus ChatGPT's feature graphics in `handoff/chatgpt/assets/`), and fill the Data safety form (`docs/launch/data-safety.md`; deletion URL above).
-6. Add app-access test logins, the content rating and the 18+ audience.
-7. Closed test: recruit 20–25 testers (at least 12 opted in for 14 days) using `docs/launch/tester-kit.md`. Approve caregiver testers by setting `verificationStatus = verified` in Firestore.
+1. Install both APKs and run the phone test (section 2). Tell me about any crash before uploading.
+2. Pay for the Play developer account and complete identity verification (see `handoff/chatgpt/morning-checklist.md`).
+3. Create both apps in Play Console and upload the two AABs to a closed-testing track.
+4. Store listings: text in `docs/launch/store-listing-*.md`, feature graphics and icons in `handoff/chatgpt/assets/`, phone screenshots from the APKs.
+5. Data safety form from `docs/launch/data-safety.md`. Privacy URL and Delete-account URL are in section 0.
+6. App access (test logins for reviewers), content rating, 18+ audience.
+7. Closed test: 20-25 testers, at least 12 opted in for 14 days (`docs/launch/tester-kit.md`). Approve caregiver testers by setting `verificationStatus = verified` in Firestore.
+8. Before real caregivers sign up in production: Blaze plan and Storage on PROD (section 1).
+9. Optional before launch: Google Maps key, then rebuild.
 
 ## 7. Next-sprint backlog
 
