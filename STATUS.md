@@ -20,6 +20,22 @@ Last update: **2026-11-10**, branch `overnight/2026-11-08` (see `MORNING_REVIEW.
 10. **Closed test:** recruit 20–25 testers (Google requires at least 12 opted in for 14 continuous days) using `docs/launch/tester-kit.md`. **Approve each caregiver tester** in Firestore: set `caregivers/{uid}.verificationStatus` to `verified`.
 11. **Real app icons, splash screens and Play screenshots.** The apps still use the Expo template images.
 
+## Nizhal MVP (branch `feat/nizhal-agent-mvp`, 2026-12-13)
+
+The SafeCare AI care agent for the Dubai AI Agents Championship (deadline 4 Jan 2027). Details in [`docs/nizhal/README.md`](docs/nizhal/README.md).
+
+| Item | Status | Evidence | Next action | Owner |
+|---|---|---|---|---|
+| Agent core: danger words, policy, approvals, idempotent action log, scripted fallback | ✅ | `functions/src/agent/`; `npm test` → 126/126 | — | Claude Code |
+| Firebase layer: `nizhalCheckIn`, `nizhalDecideApproval`, `transitionJob`, geohash matching | 🟡 | `functions/src/agent/firebase/`; typechecked with stub types only | `npm install` in `functions/`, then `npx tsc --noEmit` | Claude Code, after your yes |
+| Local demo with no keys | ✅ | `npm run nizhal:demo` | — | — |
+| Family screen in the customer app | 🟡 | `apps/customer/app/nizhal/index.tsx`; not typechecked or run (no `node_modules`) | Install, typecheck, try on a phone | Claude Code, after your yes |
+| Firestore rules for Nizhal | ⬜ | Proposal only: `docs/nizhal/rules-proposal.md`, tests in `tests/nizhal.rules.test.mjs` (not run) | Your approval | Me |
+| Claude API key | ⬜ | Scripted replies until set | `firebase functions:secrets:set ANTHROPIC_API_KEY` | Me |
+| App Check | ⬜ | Callables enforce it; apps don't register it yet | See `docs/nizhal/approval-needed.md` | Me |
+| Deploy functions | ⬜ | Needs Blaze (row B3) | — | Me |
+| Merge to `main` | ⬜ | Draft PR | Your "approved" | Me |
+
 ## Audit table
 
 | # | Item | Status | Evidence (file or command) | Next action | Owner |

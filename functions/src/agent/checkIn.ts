@@ -194,7 +194,7 @@ export async function runCheckIn(deps: Deps, input: CheckInInput): Promise<Check
         matched: flags.map((f) => f.phrase),
       });
     }
-    const say = "I am telling your family right now. Please stay where you are; help is coming.";
+    const say = "I am telling your family right now. Please stay where you are.";
     const day: DayRecord = {
       parentId: parent.id,
       date,

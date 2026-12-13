@@ -1,0 +1,63 @@
+    // ------------------------------------------------------------- Nizhal
+    // Proposed: see docs/nizhal/rules-proposal.md. Every Nizhal collection
+    // is written only by Cloud Functions (admin SDK). Family members of a
+    // care circle may read it; the role comes from an Auth custom claim
+    // { nizhalCircles: { [circleId]: "admin" | "member" } }.
+
+    function nizhalRole(circleId) {
+      return signedIn()
+        ? request.auth.token.get("nizhalCircles", {}).get(circleId, "")
+        : "";
+    }
+
+    function inCircle(circleId) {
+      return nizhalRole(circleId) in ["admin", "member"];
+    }
+
+    function parentCircle(parentId) {
+      return get(/databases/$(database)/documents/parents/$(parentId)).data.circleId;
+    }
+
+    match /careCircles/{circleId} {
+      allow read: if inCircle(circleId);
+      allow write: if false;
+    }
+
+    match /parents/{parentId} {
+      allow read: if inCircle(resource.data.circleId);
+      allow write: if false;
+
+      match /days/{date} {
+        allow read: if inCircle(parentCircle(parentId));
+        allow write: if false;
+      }
+
+      match /tasks/{taskId} {
+        allow read: if inCircle(parentCircle(parentId));
+        allow write: if false;
+      }
+    }
+
+    match /carePlans/{parentId} {
+      allow read: if inCircle(parentCircle(parentId));
+      allow write: if false;
+    }
+
+    match /agentActions/{actionId} {
+      allow read: if inCircle(resource.data.circleId);
+      allow write: if false;
+    }
+
+    match /approvals/{approvalId} {
+      allow read: if inCircle(resource.data.circleId);
+      allow write: if false;
+    }
+
+    match /alerts/{alertId} {
+      allow read: if inCircle(resource.data.circleId);
+      allow write: if false;
+    }
+
+    match /rateLimits/{uid} {
+      allow read, write: if false;
+    }
