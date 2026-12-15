@@ -3,9 +3,8 @@
 These were left out of `feat/nizhal-agent-mvp` on purpose, because AGENTS.md
 puts them behind an explicit "approved".
 
-1. **Firestore rules.** Add the Nizhal block from `rules-proposal.rules` to
-   `firestore.rules`. Until then the app's Nizhal screen can't read the day
-   record or approvals (default deny), though the callables still work.
+1. **Firestore rules.** Approved and added to `firestore.rules` on
+   2026-12-15 (see `rules.md`). Not deployed yet.
 
 2. **Job status through `transitionJob`.** Both apps still write
    `requests/{id}.status` directly (`packages/shared/firestore.ts`, which this

@@ -1,12 +1,6 @@
-// Tests for the PROPOSED Nizhal rules (docs/nizhal/rules-proposal.rules).
-// firestore.rules is not edited: this file splices the proposal into a copy
-// in memory and checks it in the Firestore emulator.
-//
-//   firebase emulators:exec --only firestore --project demo-careconnect \
-//     "node --test tests/nizhal.rules.test.mjs"
-//
-// 60 of 60 pass (2026-12-15). Run it on its own, not in the same node --test
-// call as firestore.rules.test.mjs: both clear the same emulator.
+// Tests for the Nizhal block in firestore.rules (care circles, parents,
+// day records, approvals, alerts, action log, rate limits). Part of
+//   npm run test:rules
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
@@ -17,14 +11,6 @@ const PARENT = "parent-demo";
 const ADMIN = "family-admin";
 const MEMBER = "family-member";
 const STRANGER = "someone-else";
-
-function rulesWithProposal() {
-  const base = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
-  const block = readFileSync(new URL("../docs/nizhal/rules-proposal.rules", import.meta.url), "utf8");
-  const end = base.lastIndexOf("\n  }\n}");
-  if (end < 0) throw new Error("Could not find the end of the documents block in firestore.rules");
-  return `${base.slice(0, end)}\n${block}${base.slice(end)}`;
-}
 
 let env;
 const db = (uid, circles) =>
@@ -38,7 +24,7 @@ const otherCircle = () => db(STRANGER, { "circle-other": "admin" });
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: "demo-careconnect",
-    firestore: { rules: rulesWithProposal() },
+    firestore: { rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8") },
   });
 });
 

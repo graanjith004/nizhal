@@ -1,7 +1,7 @@
 // CareStore backed by Firestore (admin SDK, so it runs past the security
 // rules; every caller is checked in callables.ts first).
 //
-// Collections, all server-write-only (see docs/nizhal/rules-proposal.md):
+// Collections, all server-write-only (see docs/nizhal/rules.md):
 //   careCircles/{circleId}            { ownerUid, memberUids[] }
 //   parents/{parentId}                { circleId, firstName, language, timezone, address, area, location }
 //   carePlans/{parentId}              CarePlan

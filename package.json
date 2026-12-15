@@ -21,7 +21,7 @@
     "lint": "npm run lint --workspace customer && npm run lint --workspace provider",
     "build:legal": "node scripts/build-legal-pages.mjs",
     "deploy:legal": "firebase deploy --only hosting -P prod",
-    "test:rules":"firebase emulators:exec --only firestore,storage --project demo-careconnect \"node --test tests/firestore.rules.test.mjs tests/storage.rules.test.mjs\"",
+    "test:rules":"firebase emulators:exec --only firestore,storage --project demo-careconnect \"node --test --test-concurrency=1 tests/firestore.rules.test.mjs tests/storage.rules.test.mjs tests/nizhal.rules.test.mjs\"",
     "deploy:rules:test": "firebase deploy --only firestore:rules,storage -P test",
     "deploy:rules:prod": "firebase deploy --only firestore:rules,storage -P prod"
   },

@@ -61,8 +61,8 @@ Not tried end to end against Firebase yet. Steps:
 3. Seed the demo family and give that account the circle claim:
    `cd functions && GOOGLE_APPLICATION_CREDENTIALS=<test service account> node ../scripts/seed-nizhal-demo.mjs <uid>`
    The script refuses to run against production.
-4. Approve and add the Nizhal rules (`docs/nizhal/rules-proposal.md`) so the
-   screen can read the day record and approvals.
+4. Deploy the rules (`docs/nizhal/rules.md`) to the test project so the screen
+   can read the day record and approvals.
 5. Start the emulators: `npx firebase emulators:start --only functions,firestore`.
    The emulator does not enforce App Check.
 
@@ -84,7 +84,7 @@ asks for the secret if it isn't set.
 
 Family roles come from a custom claim on the Auth token:
 `nizhalCircles: { "<circleId>": "admin" | "member" }`. Only admins decide
-approvals. The callables check the claim; the proposed rules let circle
+approvals. The callables check the claim; the rules let circle
 members read their parent's data and nobody but the server write it.
 
 ## Files
@@ -94,7 +94,7 @@ members read their parent's data and nobody but the server write it.
 - `packages/shared/nizhal.ts`: app helpers for the callables and live day record.
 - `apps/customer/app/nizhal/index.tsx`: the family's Nizhal screen (Home → "Nizhal: today's check-in").
 - `scripts/nizhal-demo.ts`, `scripts/seed-nizhal-demo.mjs`: local demo and test-project seed.
-- `docs/nizhal/rules-proposal.md`, `tests/nizhal.rules.test.mjs`: proposed rules and their tests.
+- `docs/nizhal/rules.md`, `tests/nizhal.rules.test.mjs`: the Nizhal rules and their tests.
 - `docs/nizhal/approval-needed.md`: changes left out until Raanjith approves them.
 
 ## Mentor practice
