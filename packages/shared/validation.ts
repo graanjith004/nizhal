@@ -27,6 +27,10 @@ export const FIELD_LIMITS = {
   area: 60,
   notes: 500,
   addressLabel: 40,
+  // Nizhal care agent (see docs/nizhal/README.md)
+  checkInMessage: 1000,
+  agentNote: 280,
+  carePlanChange: 300,
 } as const;
 
 // Duration value must be a whole number of hours/days/weeks/months between 1

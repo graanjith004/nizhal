@@ -13,3 +13,4 @@ export * from "./theme";
 export * from "./statusTimeline";
 export { db } from "./firebaseConfig";
 export { APP_ENV } from "./firebaseEnv";
+export * from "./nizhal";

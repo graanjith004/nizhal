@@ -28,7 +28,7 @@ describe("sanitizeFreeText", () => {
 
 describe("FIELD_LIMITS", () => {
   test("has the limits the screens and firestore writes rely on", () => {
-    assert.deepEqual(FIELD_LIMITS, { name: 80, address: 300, area: 60, notes: 500, addressLabel: 40 });
+    assert.deepEqual(FIELD_LIMITS, { name: 80, address: 300, area: 60, notes: 500, addressLabel: 40, checkInMessage: 1000, agentNote: 280, carePlanChange: 300 });
   });
 });
 

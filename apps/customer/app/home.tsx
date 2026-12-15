@@ -112,6 +112,13 @@ export default function Home() {
             <Text style={styles.greeting}>Welcome, {name}</Text>
             <Text style={styles.title}>Who needs care today?</Text>
             <Button label="Book care" onPress={() => router.push("/book")} style={styles.bookButton} />
+            <Button
+              label="Nizhal: today's check-in"
+              variant="secondary"
+              onPress={() => router.push("/nizhal")}
+              accessibilityLabel="Open Nizhal, today's check-in with your parent"
+              style={styles.bookButton}
+            />
             <Text style={styles.sectionLabel}>Your bookings</Text>
             {loading ? <SkeletonList count={2} /> : null}
             {failed ? (
