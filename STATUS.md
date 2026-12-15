@@ -20,7 +20,7 @@ Last update: **2026-11-10**, branch `overnight/2026-11-08` (see `MORNING_REVIEW.
 10. **Closed test:** recruit 20–25 testers (Google requires at least 12 opted in for 14 continuous days) using `docs/launch/tester-kit.md`. **Approve each caregiver tester** in Firestore: set `caregivers/{uid}.verificationStatus` to `verified`.
 11. **Real app icons, splash screens and Play screenshots.** The apps still use the Expo template images.
 
-## Nizhal MVP (branch `feat/nizhal-agent-mvp`, 2026-12-13)
+## Nizhal MVP (merged into `main` 2026-12-15, PR #1)
 
 The SafeCare AI care agent for the Dubai AI Agents Championship (deadline 4 Jan 2027). Details in [`docs/nizhal/README.md`](docs/nizhal/README.md).
 
@@ -29,12 +29,13 @@ The SafeCare AI care agent for the Dubai AI Agents Championship (deadline 4 Jan 
 | Agent core: danger words, policy, approvals, idempotent action log, scripted fallback | ✅ | `functions/src/agent/`; `npm test` → 126/126 | — | Claude Code |
 | Firebase layer: `nizhalCheckIn`, `nizhalDecideApproval`, `transitionJob`, geohash matching | ✅ | `functions/src/agent/firebase/`; `npx tsc --noEmit` in `functions/` clean, builds and exports all 7 functions (2026-12-15) | — | Claude Code |
 | Local demo with no keys | ✅ | `npm run nizhal:demo` | — | — |
+| End-to-end emulator check | 🟡 | `npm run nizhal:check`: callables + rules + auth pass (2026-12-15, callables only; triggers blocked by the cloud machine's network) | Run once on your laptop before the workshop | Me |
 | Family screen in the customer app | 🟡 | `apps/customer/app/nizhal/index.tsx`; `npm run typecheck` and `npm run lint` pass for both apps (2026-12-15); not tried on a phone | Try it on a phone once the rules are deployed | Me |
-| Firestore rules for Nizhal | 🟡 | Approved and added to `firestore.rules` (2026-12-15), see `docs/nizhal/rules.md`; `npm run test:rules` → 130/130 | Deploy after the merge | Claude Code, after your yes |
+| Firestore rules for Nizhal | 🟡 | Approved and added to `firestore.rules` (2026-12-15), see `docs/nizhal/rules.md`; `npm run test:rules` → 130/130 | Deploy to the test project: `docs/nizhal/go-live-checklist.md` step 6 | Me |
 | Claude API key | ⬜ | Scripted replies until set | `firebase functions:secrets:set ANTHROPIC_API_KEY` | Me |
-| App Check | ⬜ | Callables enforce it; apps don't register it yet | See `docs/nizhal/approval-needed.md` | Me |
+| App Check | ⬜ | Callables enforce it; apps don't register it yet, so real phones are refused | Decide: `docs/nizhal/go-live-checklist.md` step 5 | Me |
 | Deploy functions | ⬜ | Needs Blaze (row B3) | — | Me |
-| Merge to `main` | ⬜ | Draft PR | Your "approved" | Me |
+| Merge to `main` | ✅ | PR #1 merged 2026-12-15 after your "Merge it" | — | — |
 
 ## Audit table
 
@@ -63,7 +64,7 @@ The SafeCare AI care agent for the Dubai AI Agents Championship (deadline 4 Jan 
 | D1 | Typecheck (both apps, shared, functions) | ✅ | Fixed and approved 2026-11-08: a type-only cast in `packages/shared/firestore.ts` (`readLocalFileBytes`); `npm run typecheck` exits 0, `functions` clean, `npm test` 17/17, Android export OK for both apps. Codex cross-check: no open issues. | — | — |
 | D2 | Lint | ✅ | `npx eslint . --no-cache` in both apps: **0 errors** (10 + 1 warnings). The earlier `expo lint` errors were a stale cache. | Clean up the warnings later | Codex |
 | D3 | Unit tests | ✅ | `npm test` → 17/17 | — | — |
-| D4 | Rules tests | ✅ | `npm run test:rules` → 70/70 on `main`; 130/130 on `feat/nizhal-agent-mvp` with the Nizhal rules (2026-12-15) | — | — |
+| D4 | Rules tests | ✅ | `npm run test:rules` → 130/130 on `main` with the Nizhal rules (2026-12-15) | — | — |
 | D5 | Android + web bundles | ✅ | `npx expo export --platform android` and `--platform web` for both apps (see this commit's audit run) | — | — |
 | E1 | App icons / splash / screenshots | 🟡 | Brand icon, adaptive icon and splash wired into both apps (`assets/images/cc-*.png`). Feature graphics are in `handoff/chatgpt/assets/`. Play screenshots still to take. | Take phone screenshots from the APKs | Me |
 | E2 | Crash reporting | ⬜ | No Crashlytics or Sentry | Add after launch blockers; update data safety then | Claude Code |

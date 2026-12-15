@@ -57,3 +57,9 @@ hosting/public/
 
 # Firebase CLI deploy cache
 .firebase/
+
+# Built Cloud Functions (npm --prefix functions run build)
+functions/lib/
+
+# Local Cloud Functions secrets for the emulator (never commit)
+functions/.secret.local

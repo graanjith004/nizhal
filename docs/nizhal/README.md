@@ -54,7 +54,7 @@ not act twice.
 
 ## Run it against Firebase (test project only)
 
-Not tried end to end against Firebase yet. Steps:
+Not tried against a real Firebase project yet (the emulator check passes). Steps:
 
 1. `npm install` at the repo root (it installs `functions/` too, as a workspace).
 2. Sign up a family account in the customer app (test project).
@@ -63,8 +63,12 @@ Not tried end to end against Firebase yet. Steps:
    The script refuses to run against production.
 4. Deploy the rules (`docs/nizhal/rules.md`) to the test project so the screen
    can read the day record and approvals.
-5. Start the emulators: `npx firebase emulators:start --only functions,firestore`.
-   The emulator does not enforce App Check.
+5. Start the emulators: `npx firebase emulators:start --only auth,functions,firestore`.
+   The emulator still asks for an App Check token but doesn't verify its
+   signature; `scripts/nizhal-emulator-check.mjs` shows how to send one.
+
+For the end-to-end local test (`npm run nizhal:check`) and the steps to put
+Nizhal in front of real users, see [`go-live-checklist.md`](go-live-checklist.md).
 
 ## Turning on Claude
 
