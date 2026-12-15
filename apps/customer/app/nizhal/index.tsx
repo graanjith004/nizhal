@@ -120,7 +120,7 @@ export default function NizhalScreen() {
           </View>
         ))}
 
-        <Text style={styles.sectionLabel}>Today's conversation</Text>
+        <Text style={styles.sectionLabel}>{"Today's conversation"}</Text>
         {(day?.turns ?? []).map((t, i) => (
           <View
             key={`${t.at}-${i}`}

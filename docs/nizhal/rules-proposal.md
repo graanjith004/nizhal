@@ -38,8 +38,10 @@ block in, and checks it against the emulator. It does not edit any file.
 firebase emulators:exec --only firestore --project demo-careconnect "node --test tests/nizhal.rules.test.mjs"
 ```
 
-It has not been run on this branch: it needs `npm install` and Java 21 for the
-emulator.
+On 2026-12-15 it passed 60 of 60 in the emulator, and the existing
+`tests/firestore.rules.test.mjs` still passed 65 of 65. Run the two files
+separately: both clear the same emulator, so running them in one `node --test`
+call makes them interfere.
 
 ## To adopt it
 

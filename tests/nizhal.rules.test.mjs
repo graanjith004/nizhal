@@ -5,7 +5,8 @@
 //   firebase emulators:exec --only firestore --project demo-careconnect \
 //     "node --test tests/nizhal.rules.test.mjs"
 //
-// Not run yet on feat/nizhal-agent-mvp (needs npm install and Java 21).
+// 60 of 60 pass (2026-12-15). Run it on its own, not in the same node --test
+// call as firestore.rules.test.mjs: both clear the same emulator.
 import { readFileSync } from "node:fs";
 import { after, before, beforeEach, describe, test } from "node:test";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";

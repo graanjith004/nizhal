@@ -54,9 +54,9 @@ not act twice.
 
 ## Run it against Firebase (test project only)
 
-Not tried end to end yet. Steps, once dependencies are installed:
+Not tried end to end against Firebase yet. Steps:
 
-1. `npm install` at the repo root and in `functions/`.
+1. `npm install` at the repo root (it installs `functions/` too, as a workspace).
 2. Sign up a family account in the customer app (test project).
 3. Seed the demo family and give that account the circle claim:
    `cd functions && GOOGLE_APPLICATION_CREDENTIALS=<test service account> node ../scripts/seed-nizhal-demo.mjs <uid>`

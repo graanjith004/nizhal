@@ -27,10 +27,10 @@ The SafeCare AI care agent for the Dubai AI Agents Championship (deadline 4 Jan 
 | Item | Status | Evidence | Next action | Owner |
 |---|---|---|---|---|
 | Agent core: danger words, policy, approvals, idempotent action log, scripted fallback | ✅ | `functions/src/agent/`; `npm test` → 126/126 | — | Claude Code |
-| Firebase layer: `nizhalCheckIn`, `nizhalDecideApproval`, `transitionJob`, geohash matching | 🟡 | `functions/src/agent/firebase/`; typechecked with stub types only | `npm install` in `functions/`, then `npx tsc --noEmit` | Claude Code, after your yes |
+| Firebase layer: `nizhalCheckIn`, `nizhalDecideApproval`, `transitionJob`, geohash matching | ✅ | `functions/src/agent/firebase/`; `npx tsc --noEmit` in `functions/` clean, builds and exports all 7 functions (2026-12-15) | — | Claude Code |
 | Local demo with no keys | ✅ | `npm run nizhal:demo` | — | — |
-| Family screen in the customer app | 🟡 | `apps/customer/app/nizhal/index.tsx`; not typechecked or run (no `node_modules`) | Install, typecheck, try on a phone | Claude Code, after your yes |
-| Firestore rules for Nizhal | ⬜ | Proposal only: `docs/nizhal/rules-proposal.md`, tests in `tests/nizhal.rules.test.mjs` (not run) | Your approval | Me |
+| Family screen in the customer app | 🟡 | `apps/customer/app/nizhal/index.tsx`; `npm run typecheck` and `npm run lint` pass for both apps (2026-12-15); not tried on a phone | Try it on a phone once the rules are in | Me |
+| Firestore rules for Nizhal | ⬜ | Proposal only: `docs/nizhal/rules-proposal.md`; `tests/nizhal.rules.test.mjs` passes 60/60 in the emulator, existing rules tests still 65/65 | Your approval | Me |
 | Claude API key | ⬜ | Scripted replies until set | `firebase functions:secrets:set ANTHROPIC_API_KEY` | Me |
 | App Check | ⬜ | Callables enforce it; apps don't register it yet | See `docs/nizhal/approval-needed.md` | Me |
 | Deploy functions | ⬜ | Needs Blaze (row B3) | — | Me |
