@@ -17,6 +17,7 @@
     "provider:prod": "cross-env EXPO_PUBLIC_APP_ENV=production npm run start --workspace provider -- --port 8082 --clear",
     "test": "node --test \"tests/unit/**/*.test.ts\"",
     "nizhal:demo": "node scripts/nizhal-demo.ts",
+    "nizhal:screen": "node scripts/nizhal-screen.ts",
     "typecheck": "npm run typecheck --workspace customer && npm run typecheck --workspace provider",
     "lint": "npm run lint --workspace customer && npm run lint --workspace provider",
     "build:legal": "node scripts/build-legal-pages.mjs",
