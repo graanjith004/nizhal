@@ -37,7 +37,7 @@ export default function Welcome() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>CareConnect</Text>
+      <Text style={styles.title}>Nizhal</Text>
       <Text style={styles.subtitle}>Trusted care for your loved ones, wherever you are.</Text>
 
       {checking ? (

@@ -43,7 +43,7 @@ export default function Welcome() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>CareConnect Provider</Text>
+      <Text style={styles.title}>Nizhal</Text>
       <Text style={styles.subtitle}>Find caregiving jobs near you and get paid for the care you give.</Text>
 
       {checking ? (
