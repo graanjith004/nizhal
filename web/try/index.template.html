@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Try Nizhal: the AI care agent</title>
+<meta name="description" content="Try the Nizhal check-in agent in your browser. Simulated family, real agent code. No login.">
+<style>
+:root{--primary:#126B68;--canvas:#FAF7F1;--surface:#FFFFFF;--muted:#F1EEE7;--text:#203333;--soft:#526463;--border:#D9E2DE;--ok:#237A57;--okS:#E4F2EA;--warn:#9A5B00;--warnS:#FFF4E0;--err:#B3261E;--errS:#FBE9E7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--primary);color:#fff;padding:20px}
+header h1{margin:0;font-size:28px}
+header p{margin:4px 0 0;opacity:.95}
+main{max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:16px}
+section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px}
+h2{font-size:20px;margin:0 0 10px}
+h3{font-size:17px;margin:14px 0 6px}
+.banner{background:var(--warnS);border-color:#F1D9A8}
+.banner ul{margin:6px 0 0;padding-left:20px}
+.kv{display:flex;gap:12px;padding:6px 0;border-top:1px solid var(--muted)}
+.kv:first-child{border-top:0}
+.kv .k{font-weight:600;min-width:130px}
+.kv .v{color:var(--soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.chip{border:1px solid var(--primary);background:#fff;color:var(--primary);border-radius:999px;padding:8px 14px;font:inherit;font-size:15px;cursor:pointer}
+.chip.on{background:var(--primary);color:#fff}
+.samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:8px}
+.sample{text-align:left;border:1px solid var(--border);background:var(--muted);border-radius:12px;padding:10px;font:inherit;font-size:15px;cursor:pointer;color:var(--text)}
+.sample b{display:block}
+.sample span{color:var(--soft);font-size:14px}
+textarea{width:100%;min-height:80px;font:inherit;padding:10px;border:1px solid var(--border);border-radius:12px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button.primary{background:var(--primary);color:#fff;border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+button.secondary{background:#fff;color:var(--primary);border:1px solid var(--primary);border-radius:12px;padding:12px 20px;font:inherit;font-weight:600;cursor:pointer}
+.note{color:var(--soft);font-size:15px;margin:6px 0 0}
+.err{color:var(--err);font-weight:600}
+.status{border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.status b{font-size:20px}
+.status.green{background:var(--okS);color:var(--ok)}
+.status.amber{background:var(--warnS);color:var(--warn)}
+.status.red{background:var(--errS);color:var(--err)}
+.status span{color:var(--text)}
+.chat p{margin:10px 0;padding:10px 12px;border-radius:12px}
+.amma{background:#DCF8C6}
+.nizhal{background:var(--muted)}
+.source{color:var(--soft);font-size:15px}
+.acts,#log{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.act{border-left:4px solid var(--border);padding:6px 10px;background:var(--canvas);border-radius:6px}
+.act.done{border-color:var(--ok)}.act.waiting_for_approval{border-color:var(--warn)}.act.refused,.act.failed{border-color:var(--err)}.act.duplicate{border-color:var(--soft)}
+.act b{display:block}
+.act .why{color:var(--soft);font-size:15px}
+.act .when{display:block;color:var(--soft);font-size:13px}
+.approval{border:1px solid #F1D9A8;background:var(--warnS);border-radius:12px;padding:12px;margin-bottom:8px}
+.approval p{margin:0 0 8px}
+.btns{display:flex;gap:8px}
+.decided{color:var(--soft);margin:6px 0}
+footer{max-width:760px;margin:0 auto;padding:8px 16px 32px;color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>Try Nizhal</h1>
+<p>An AI care agent that checks in with parents living alone in India, in Tamil or English, and acts only within limits the family sets.</p>
+</header>
+<main>
+<section class="banner" aria-label="What is real and what is simulated">
+<h2>Simulated family, real agent code</h2>
+<ul>
+<li><b>Real:</b> the danger-word scan (English, Tamil script, Tanglish), the checks against the family’s care plan, approvals and the action log that never repeats an action. It is the same code as the Nizhal app.</li>
+<li><b>Simulated:</b> Amma and Ravi, the clock, and the model. Typed messages get Nizhal’s scripted replies; one sample uses a labelled stand-in for a Claude proposal. Approving a visit is recorded but books nothing.</li>
+<li>Everything runs in your browser. No login, no data sent or stored.</li>
+</ul>
+</section>
+<section aria-label="The family's care plan">
+<h2>The family’s care plan</h2>
+<div id="plan"></div>
+</section>
+<section aria-label="Amma's check-in">
+<h2>What Amma says</h2>
+<p class="note">Pick a time of day, then type a message or tap a sample.</p>
+<div class="chips" id="slots" role="group" aria-label="Simulated time"></div>
+<label for="msg" class="note">Amma’s message</label>
+<textarea id="msg" maxlength="500" placeholder="For example: Maathirai pottuten, nalla irukken"></textarea>
+<p class="note" id="modelNote"></p>
+<div class="row"><button class="primary" id="send" type="button">Send to Nizhal</button><button class="secondary" id="reset" type="button">Start the day again</button></div>
+<p class="err" id="err" role="alert"></p>
+<h3>Samples</h3>
+<div class="samples" id="samples"></div>
+</section>
+<section id="result" hidden aria-live="polite"></section>
+<section id="approvals" hidden></section>
+<section aria-label="Action log">
+<h2>Action log</h2>
+<p class="note" id="logEmpty">Nothing yet. Send a message to start the day.</p>
+<p class="err" id="alerts"></p>
+<ul id="log"></ul>
+</section>
+</main>
+<footer>Nizhal, an entry in the Create AI Agents Championship. Source code: github.com/graanjith004/nizhal. Not a medical service: Nizhal arranges and reports care and gives no medical advice.</footer>
+<script>/*BUNDLE*/</script>
+</body>
+</html>
