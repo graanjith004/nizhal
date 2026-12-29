@@ -4,7 +4,8 @@
 
 import type { CareStore, CheckInModel, ModelReply } from "./ports.ts";
 import type { AgentAction, CarePlan, CheckInRecord, DayRecord, Parent, Status, ToolCall, ToolName } from "./types.ts";
-import { scanForRedFlags, type RedFlagMatch } from "./redFlags.ts";
+import { findDangerSignals } from "./dangerSignals.ts";
+import type { RedFlagMatch } from "./redFlags.ts";
 import { decide, localMinutes } from "./policy.ts";
 import { validateCheckInRecord, validateToolCall } from "./validate.ts";
 import { scriptedReply } from "./scriptedModel.ts";
@@ -173,7 +174,7 @@ export async function runCheckIn(deps: Deps, input: CheckInInput): Promise<Check
   const actions: AgentAction[] = [];
 
   // 1. Danger words first, in plain code. No model call, no waiting.
-  const flags = scanForRedFlags(message);
+  const flags = findDangerSignals(message);
   if (flags.length > 0) {
     const categories = [...new Set(flags.map((f) => f.category))];
     const what = categories.map((c) => DANGER_WORDS[c]).join(" and ");
